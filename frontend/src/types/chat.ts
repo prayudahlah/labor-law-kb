@@ -31,6 +31,10 @@ export type Recent = {
   drafTeks?: string;
   /** Entri mode dokumen: draf surat hasil template (bisa diedit). */
   suratTeks?: string;
+  /** Entri mode dokumen: alur yang sedang dipakai. */
+  alur?: 'rangkuman' | 'template';
+  /** Entri mode dokumen: varian template (mis. pemberitahuan). */
+  kodeVarian?: string;
   /** Entri mode dokumen: varian surat PHK (pemberitahuan/keputusan). */
   varian?: string;
   /** Entri mode dokumen: teks ringkasan yang disimpan. */

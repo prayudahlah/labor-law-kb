@@ -74,6 +74,8 @@ export function useDokumen() {
   const [headerAktif, setHeaderAktif] = useState(false);
   /** Surat PHK: varian, teks surat hasil template, dan ringkasan terpisah. */
   const [varian, setVarian] = useState<VarianPhk>('pemberitahuan');
+  /** Kode varian template (PHK/Cuti/PKWT/PKWTT). */
+  const [kodeVarian, setKodeVarian] = useState('');
   const [fieldsSurat, setFieldsSurat] = useState<DokumenField[] | null>(null);
   const [suratTeks, setSuratTeks] = useState('');
   const [ringkasanTeks, setRingkasanTeks] = useState('');
@@ -149,6 +151,7 @@ export function useDokumen() {
     setHeaderAktif(false);
     setDrafTeks('');
     setVarian('pemberitahuan');
+    setKodeVarian('');
     setFieldsSurat(null);
     setSuratTeks('');
     setRingkasanTeks('');
@@ -168,6 +171,7 @@ export function useDokumen() {
     setHeaderAktif(false);
     setDrafTeks('');
     setVarian('pemberitahuan');
+    setKodeVarian('');
     setFieldsSurat(null);
     setSuratTeks('');
     setRingkasanTeks('');
@@ -188,6 +192,7 @@ export function useDokumen() {
     setHeaderAktif(false);
     setDrafTeks('');
     setVarian('pemberitahuan');
+    setKodeVarian('');
     setFieldsSurat(null);
     setSuratTeks('');
     setRingkasanTeks('');
@@ -253,6 +258,14 @@ export function useDokumen() {
 
   const muatVarian = useCallback((nilai: string | undefined) => {
     setVarian(nilai === 'keputusan' ? 'keputusan' : 'pemberitahuan');
+  }, []);
+
+  const ubahKodeVarian = useCallback((nilai: string) => {
+    setKodeVarian(nilai);
+  }, []);
+
+  const muatKodeVarian = useCallback((nilai: string | undefined) => {
+    setKodeVarian(nilai ?? '');
   }, []);
 
   /** Backend lama menolak kode selain peraturan perusahaan. */
@@ -419,6 +432,9 @@ export function useDokumen() {
     ubahRingkasanTeks,
     muatRingkasanTeks,
     muatVarian,
+    kodeVarian,
+    ubahKodeVarian,
+    muatKodeVarian,
     susunSurat,
     sesiKerja,
     sesiBaru,

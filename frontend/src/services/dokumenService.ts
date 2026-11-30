@@ -32,3 +32,11 @@ export function hitungPhk(fakta: {
 }): Promise<InferResponse> {
   return postJSON<InferResponse>('/infer', { topik: 'PHK', fakta });
 }
+
+/** POST /infer — topik apa pun (PHK, PKWT, Lembur, Cuti, Jamsos, KIA). */
+export function hitungTopik(
+  topik: string,
+  fakta: Record<string, unknown>,
+): Promise<InferResponse> {
+  return postJSON<InferResponse>('/infer', { topik, fakta });
+}

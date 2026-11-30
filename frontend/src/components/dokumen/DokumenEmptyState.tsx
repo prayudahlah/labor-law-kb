@@ -6,7 +6,7 @@ import type { DokumenPreset } from '../../types/api';
 import type { Mode } from '../../types/app';
 import ModeChips from '../chat/ModeChips';
 import { IconSearch } from '../common/icons';
-import DokumenPicker from './DokumenPicker';
+import DokumenPicker, { type AlurDokumen } from './DokumenPicker';
 
 type Props = {
   mode: Mode;
@@ -14,7 +14,7 @@ type Props = {
   presets: DokumenPreset[];
   loading: boolean;
   error?: string | null;
-  onPilih: (preset: DokumenPreset) => void;
+  onPilih: (preset: DokumenPreset, alur: AlurDokumen) => void;
 };
 
 /**
@@ -88,7 +88,7 @@ export default function DokumenEmptyState({
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => onPilih(preset)}
+                  onClick={() => onPilih(preset, 'rangkuman')}
                   className="mb-1.5 flex w-full items-center gap-2 rounded-lg border border-navy-light bg-surface px-3 py-2 text-left transition hover:bg-navy-soft"
                 >
                   <span className="min-w-0 flex-1">

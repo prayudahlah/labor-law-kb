@@ -4,7 +4,8 @@ import ChatThread from './components/chat/ChatThread';
 import MainArea from './components/chat/MainArea';
 import DokumenEditor from './components/dokumen/DokumenEditor';
 import DokumenEmptyState from './components/dokumen/DokumenEmptyState';
-import SuratPhkEditor from './components/dokumen/SuratPhkEditor';
+import type { AlurDokumen } from './components/dokumen/DokumenPicker';
+import DokumenTemplateEditor from './components/dokumen/DokumenTemplateEditor';
 import Sidebar from './components/layout/Sidebar';
 import TopBar from './components/layout/TopBar';
 import { bacaChecklistLama } from './hooks/useChecklist';
@@ -13,6 +14,12 @@ import { useDokumen } from './hooks/useDokumen';
 import { useHealth } from './hooks/useHealth';
 import { useRecents } from './hooks/useRecents';
 import { badanDrafLama, bisaDraf, judulDokumen, kodeDokumen } from './lib/dokumen';
+import {
+  defTemplate,
+  grupTemplate,
+  judulTemplate,
+  punyaTemplate,
+} from './lib/dokumenTemplate';
 import { potong } from './lib/text';
 import type { Mode } from './types/app';
 import type { DokumenResponse } from './types/api';
@@ -25,6 +32,7 @@ export default function App() {
   const health = useHealth();
 
   const [mode, setMode] = useState<Mode>('chat');
+  const [alur, setAlur] = useState<AlurDokumen>('rangkuman');
   const [activeId, setActiveId] = useState<string | null>(null);
   /** Mode saat thread dibuka — thread hanya tampil bila masih cocok dengan chip mode. */
   const [threadMode, setThreadMode] = useState<Mode | null>(null);
@@ -42,6 +50,11 @@ export default function App() {
   const entriDokumen = idDokumenSesi
     ? recents.items.find((item) => item.id === idDokumenSesi)
     : undefined;
+  const grupAktif = dokumen.preset ? grupTemplate(dokumen.preset.id) : undefined;
+  const defAktif =
+    grupAktif && dokumen.preset
+      ? defTemplate(dokumen.preset.id, dokumen.kodeVarian)
+      : undefined;
   const entriTersimpan = entriDokumen
     ? {
         judul: entriDokumen.title,
@@ -49,6 +62,8 @@ export default function App() {
         fakta: entriDokumen.fakta ?? {},
         header: entriDokumen.header ?? false,
         varian: entriDokumen.varian,
+        alur: entriDokumen.alur,
+        kodeVarian: entriDokumen.kodeVarian,
         suratTeks: entriDokumen.suratTeks ?? '',
         ringkasan: entriDokumen.ringkasan ?? '',
         drafTeks:
@@ -68,6 +83,7 @@ export default function App() {
     setThreadMode(null);
     setActiveDokId(null);
     setChecklistAwal(null);
+    setAlur('rangkuman');
     setMode('chat');
   };
 
@@ -95,6 +111,12 @@ export default function App() {
         dokumen.muatSurat(item.suratTeks);
         dokumen.muatRingkasanTeks(item.ringkasan);
         dokumen.muatVarian(item.varian);
+        dokumen.muatKodeVarian(item.kodeVarian);
+        setAlur(
+          item.alur === 'template' && punyaTemplate(preset.id)
+            ? 'template'
+            : 'rangkuman',
+        );
         if (item.ringkasan) {
           dokumen.muatRingkasan(
             item.ringkasan,
@@ -161,12 +183,20 @@ export default function App() {
     setMode(next);
   };
 
-  const pilihDokumen = (preset: Parameters<typeof dokumen.pilih>[0]) => {
+  const pilihDokumen = (
+    preset: Parameters<typeof dokumen.pilih>[0],
+    alurBaru: AlurDokumen = 'rangkuman',
+  ) => {
     setActiveDokId(null);
     setChecklistAwal(null);
     // Sesi kerja baru: centang dari dokumen sebelumnya tidak boleh ikut terbawa.
     dokumen.sesiBaru();
     dokumen.pilih(preset);
+    const def = defTemplate(preset.id);
+    if (def) dokumen.ubahKodeVarian(def.kode);
+    setAlur(
+      alurBaru === 'template' && punyaTemplate(preset.id) ? 'template' : 'rangkuman',
+    );
   };
 
   const hapusSemuaRecent = async () => {
@@ -209,20 +239,21 @@ export default function App() {
     drafTeks?: string;
     suratTeks?: string;
     varian?: string;
+    alur?: AlurDokumen;
+    kodeVarian?: string;
   }) => {
     if (!dokumen.preset || !idDokumenSesi) return;
 
     const template = bisaDraf(dokumen.preset);
-    const suratPhk = dokumen.preset.id === 'DokumenSuratPHK';
-    const namaPekerja = (dokumen.fakta.nama_pekerja ?? '').trim();
+    const def = defTemplate(dokumen.preset.id, dokumen.kodeVarian);
+    const modeTemplate =
+      (tambahan.alur ?? alur) === 'template' && Boolean(def);
     const judul = (
       tambahan.judul ??
-      (template
-        ? judulDokumen(dokumen.preset.nama, dokumen.fakta.nama_perusahaan ?? '')
-        : suratPhk
-          ? namaPekerja
-            ? `Surat PHK — ${namaPekerja}`
-            : dokumen.preset.nama
+      (modeTemplate && def
+        ? judulTemplate(dokumen.preset, dokumen.fakta, def)
+        : template
+          ? judulDokumen(dokumen.preset.nama, dokumen.fakta.nama_perusahaan ?? '')
           : dokumen.judul)
     ).trim();
     if (!judul) return;
@@ -230,8 +261,8 @@ export default function App() {
     const lama = entriDokumen;
     const draf =
       tambahan.draf ?? dokumen.draf ?? lama?.messages.find((pesan) => pesan.draf)?.draf;
-    const teksRingkasan = suratPhk
-      ? tambahan.ringkasan ?? dokumen.ringkasanTeks ?? lama?.ringkasan
+    const teksRingkasan = modeTemplate
+      ? lama?.ringkasan
       : tambahan.ringkasan ?? dokumen.ringkasan ?? lama?.ringkasan;
     const pasal = tambahan.pasal ?? lama?.pasal;
 
@@ -251,18 +282,22 @@ export default function App() {
       id: idDokumenSesi,
       mode: 'dokumen',
       dokumenId: dokumen.preset.id,
-      fakta: template || suratPhk ? { ...dokumen.fakta } : {},
+      fakta: template || modeTemplate ? { ...dokumen.fakta } : {},
       title: judul,
       updatedAt: Date.now(),
       messages: pesan,
       pasal,
       drafTeks: tambahan.drafTeks ?? dokumen.drafTeks,
-      suratTeks: suratPhk
-        ? tambahan.suratTeks ?? dokumen.suratTeks
+      suratTeks: modeTemplate
+        ? tambahan.suratTeks ?? lama?.suratTeks
         : lama?.suratTeks,
-      varian: suratPhk ? tambahan.varian ?? dokumen.varian : undefined,
+      varian: undefined,
+      alur: modeTemplate ? 'template' : 'rangkuman',
+      kodeVarian: modeTemplate
+        ? tambahan.kodeVarian ?? dokumen.kodeVarian ?? def?.kode
+        : undefined,
       ringkasan: teksRingkasan,
-      header: template || suratPhk ? undefined : dokumen.headerAktif,
+      header: template || modeTemplate ? undefined : dokumen.headerAktif,
     });
     setActiveDokId(idDokumenSesi);
     setActiveId(idDokumenSesi);
@@ -327,39 +362,24 @@ export default function App() {
           }
           dokumenPanel={
             dokumen.preset ? (
-              dokumen.preset.id === 'DokumenSuratPHK' ? (
-                <SuratPhkEditor
-                  key={dokumen.sesiKerja}
+              alur === 'template' && grupAktif && defAktif ? (
+                <DokumenTemplateEditor
+                  key={`${dokumen.sesiKerja}:${defAktif.kode}`}
                   preset={dokumen.preset}
-                  butir={dokumen.butir}
-                  loadingButir={dokumen.loadingButir}
-                  butirError={dokumen.butirError}
+                  grup={grupAktif}
+                  def={defAktif}
                   fakta={dokumen.fakta}
                   onUbahFakta={dokumen.ubahFakta}
-                  varian={dokumen.varian}
-                  onUbahVarian={dokumen.ubahVarian}
-                  fieldsSurat={dokumen.fieldsSurat}
-                  suratTeks={dokumen.suratTeks}
-                  onUbahSurat={dokumen.ubahSuratTeks}
-                  ringkasan={dokumen.ringkasanTeks}
-                  onUbahRingkasan={dokumen.ubahRingkasanTeks}
-                  loadingSurat={dokumen.loadingSurat}
-                  suratError={dokumen.suratError}
-                  onSusunSurat={async () =>
-                    Boolean(await dokumen.susunSurat(chat.sesi))
-                  }
-                  sesiChecklist={sesiChecklist}
-                  awalChecklist={checklistAwal}
-                  onSimpan={(pasal) =>
+                  onUbahVarian={dokumen.ubahKodeVarian}
+                  onSimpan={({ pasal, suratTeks }) =>
                     void simpanDokumen({
                       pasal,
-                      suratTeks: dokumen.suratTeks,
-                      ringkasan: dokumen.ringkasanTeks,
-                      varian: dokumen.varian,
+                      suratTeks,
+                      alur: 'template',
+                      kodeVarian: defAktif.kode,
                     })
                   }
                   onKembali={dokumen.kembali}
-                  entriTersimpan={entriTersimpan}
                 />
               ) : (
                 <DokumenEditor
