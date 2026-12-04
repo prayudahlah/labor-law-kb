@@ -1,5 +1,9 @@
 import { cx } from '../../lib/cx';
-import { punyaTemplate } from '../../lib/dokumenTemplate';
+import {
+  deskripsiTampil,
+  namaTampil,
+  punyaTemplate,
+} from '../../lib/dokumenTemplate';
 import type { DokumenPreset } from '../../types/api';
 
 export type AlurDokumen = 'rangkuman' | 'template';
@@ -34,6 +38,8 @@ export default function DokumenPicker({ presets, loading, error, onPilih }: Prop
     <div className="grid grid-cols-2 gap-1.5">
       {presets.map((preset) => {
         const adaTemplate = punyaTemplate(preset.id);
+        const nama = namaTampil(preset);
+        const deskripsi = deskripsiTampil(preset);
         return (
           <div
             key={preset.id}
@@ -53,12 +59,12 @@ export default function DokumenPicker({ presets, loading, error, onPilih }: Prop
             >
               <span className="flex w-full items-center gap-2">
                 <span className="truncate text-[12px] font-semibold leading-4 text-ink">
-                  {preset.nama}
+                  {nama}
                 </span>
               </span>
-              {preset.deskripsi && (
+              {deskripsi && (
                 <span className="line-clamp-1 block w-full text-[10px] leading-4 text-ink-muted">
-                  {preset.deskripsi}
+                  {deskripsi}
                 </span>
               )}
             </div>
@@ -78,7 +84,7 @@ export default function DokumenPicker({ presets, loading, error, onPilih }: Prop
                   event.stopPropagation();
                   onPilih(preset, 'rangkuman');
                 }}
-                aria-label={`Buka rangkuman ${preset.nama}`}
+                aria-label={`Buka rangkuman ${nama}`}
                 className={cx(
                   'rounded-md border px-2 py-0.5 text-[10px] font-medium transition',
                   adaTemplate
@@ -95,7 +101,7 @@ export default function DokumenPicker({ presets, loading, error, onPilih }: Prop
                     event.stopPropagation();
                     onPilih(preset, 'template');
                   }}
-                  aria-label={`Buka template ${preset.nama}`}
+                  aria-label={`Buka template ${nama}`}
                   className="pointer-events-none rounded-md border border-line px-2 py-0.5 text-[10px] font-medium text-ink-muted transition group-hover:pointer-events-auto group-hover:border-navy-soft group-hover:bg-navy-soft group-hover:text-navy group-focus-within:pointer-events-auto max-lg:pointer-events-auto"
                 >
                   Template

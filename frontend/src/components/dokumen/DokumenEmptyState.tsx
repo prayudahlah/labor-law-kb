@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { cariDokumen } from '../../lib/cariDokumen';
 import { bisaDraf } from '../../lib/dokumen';
+import { namaTampil } from '../../lib/dokumenTemplate';
 import type { DokumenPreset } from '../../types/api';
 import type { Mode } from '../../types/app';
 import ModeChips from '../chat/ModeChips';
@@ -92,7 +93,7 @@ export default function DokumenEmptyState({
                   className="mb-1.5 flex w-full items-center gap-2 rounded-lg border border-navy-light bg-surface px-3 py-2 text-left transition hover:bg-navy-soft"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[12px] font-semibold text-ink">{preset.nama}</span>
+                    <span className="block text-[12px] font-semibold text-ink">{namaTampil(preset)}</span>
                     <span className="block text-[10px] text-ink-muted">
                       cocok: {cocok.join(', ')}
                     </span>

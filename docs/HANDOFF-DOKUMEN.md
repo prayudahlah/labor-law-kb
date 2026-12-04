@@ -1,8 +1,8 @@
 # Handoff Backend — Dokumen Template
 
 Status: **frontend sudah jalan dengan mock; backend menyusul.**
-Kontrak v2 — hanya 4 template. Peraturan Perusahaan, Slip Upah, dan 4 dokumen
-lain (Alih Daya, Lembur, RPTKA, Jamsos) belum masuk fase ini.
+Kontrak v3 — 6 jenis dokumen (9 varian). Alih Daya, Lembur, RPTKA, dan
+Pendaftaran Jamsos belum masuk fase ini.
 
 | Jenis | Kode template | Varian |
 |---|---|---|
@@ -10,6 +10,8 @@ lain (Alih Daya, Lembur, RPTKA, Jamsos) belum masuk fase ini.
 | Surat Cuti | `surat_cuti_permohonan`, `surat_cuti_persetujuan` | 2 |
 | PKWT | `perjanjian_pkwt` | 1 |
 | PKWTT | `perjanjian_pkwtt` | 1 |
+| Peraturan Perusahaan | `peraturan_perusahaan_draf` | 1 |
+| Upah | `surat_penetapan_upah`, `surat_penyesuaian_upah` | 2 |
 
 Prinsip:
 
@@ -326,18 +328,132 @@ Rujukan: `DasarPKWT`, `FormalitasPKWT`, `MasaPercobaanPKWTT`,
 
 ---
 
-## 8. Lampiran halaman 2
+## 7A. Peraturan Perusahaan
 
-Setiap `template` diakhiri:
+Kode: `peraturan_perusahaan_draf` (kode lama `peraturan_perusahaan` tetap untuk
+jalur klausul; jangan diubah).
+
+Field: `nama_perusahaan`, `nomor_peraturan`, `tanggal_berlaku`, `jam_mulai`,
+`jam_selesai`, `hari_libur` (default “mengikuti ketetapan pemerintah”),
+`jabatan_dikecualikan` (default “tidak ada”), `peraturan_lain` (default “tidak
+ada ketentuan tambahan”), `masa_berlaku` (default “selama belum diubah”),
+`kota`, `tanggal`, `nama_pimpinan`, `jabatan`.
+
+Hitung: — (tanpa SWRL).
+
+Validasi: field wajib; tanggal valid.
+
+Rujukan lampiran: Pasal 21 ayat (2), 22, 26 ayat (1), 27 ayat (5), 28 ayat (1),
+29 ayat (1), 31 PP 35/2021; Pasal 78 ayat (1), 79 ayat (2) huruf a, 85 ayat
+(2)–(3) UU 13/2003; Pasal 14–15 UU 24/2011; Pasal 65 PP 36/2021; Pasal 88A
+ayat (7) UU 6/2023.
+
+---
+
+## 7B. Upah
+
+Kode: `surat_penetapan_upah`, `surat_penyesuaian_upah`.
+Katalog masih `DokumenSlipUpah`; label kartu ditampilkan “Upah”. Backend boleh
+menambah jenis `DokumenUpah` nanti.
+
+**Field penetapan**: kop perusahaan, `nomor_surat`, penandatangan, pekerja
+(`nama_pekerja`, `nik_pekerja`, `jabatan_pekerja`, `status_pekerja`,
+`tanggal_mulai_kerja`), `gaji_pokok`, `tunjangan_tetap`,
+`tunjangan_tidak_tetap`, `upah_minimum` (opsional), `tanggal_berlaku`,
+`tempat`, `tanggal_surat`.
+
+**Field penyesuaian**: sama, ditambah `dasar_penyesuaian`,
+`keterangan_penyesuaian`, dan komponen lama `gaji_pokok_lama`,
+`tunjangan_tetap_lama`, `tunjangan_tidak_tetap_lama`.
+
+**Turunan**:
+
+```text
+total_upah, total_upah_lama, selisih_upah
+persentase = selisih / total_lama × 100 ("-" bila lama 0)
+masa_kerja = bulan antara tanggal_mulai_kerja dan tanggal_berlaku
+```
+
+**SWRL — topik baru `ValidasiUpah`** (belum ada di `Forms.java`):
+
+| Fakta input | Sumber |
+|---|---|
+| `upahPokok` | gaji_pokok |
+| `tunjanganTetap` | tunjangan_tetap |
+| `tunjanganTidakTetap` | tunjangan_tidak_tetap |
+| `upahMinimum` | upah_minimum (opsional) |
+
+Aturan:
+
+1. `upahPokok ≥ 0,75 × (upahPokok + tunjanganTetap)` → `UpahSesuaiKomposisi`
+2. sebaliknya → `UpahTidakSesuaiKomposisi`
+3. bila `upahMinimum` ada: total ≥ minimum → `UpahMemenuhiMinimum`
+4. sebaliknya → `UpahDiBawahMinimum`
+
+Backend memetakan kelas ke `HASIL_VALIDASI`:
+
+```text
+Sesuai dengan ketentuan pengupahan yang berlaku.
+Tidak sesuai: upah pokok kurang dari 75% dari upah pokok + tunjangan tetap.
+Tidak sesuai: total upah di bawah upah minimum yang berlaku.
+```
+
+Validasi form: nominal ≥ 0; total baru > 0; `upah_minimum` > 0 bila diisi.
+
+Rujukan lampiran: Pasal 88 ayat (1), 88A ayat (1), 88A ayat (3), 88E ayat (2)
+UU 6/2023; Pasal 94 UU 13/2003; Pasal 7 ayat (2), 23 ayat (2), 54, 55 ayat (1),
+57 ayat (2), 65 PP 36/2021.
+
+---
+
+## 8. Lampiran halaman 2 (otomatis)
+
+User **tidak memilih pasal** di jalur Template. Backend menyusun lampiran dari
+KB dan menambahkannya ke `template`:
 
 ```text
 LAMPIRAN — DASAR HUKUM
-1. Pasal ... — <regulasi> — <tautan>
-2. ...
+1. Pasal 37 ayat (3) — Peraturan Pemerintah Nomor 35 Tahun 2021 — <tautan>
+2. Pasal 40 ayat (1) — Peraturan Pemerintah Nomor 35 Tahun 2021 — <tautan>
 ```
 
-Sumber: `dasar_hukum.umum` + `{pasal_rujukan}` (PHK) atau daftar per varian.
-Urut, deduplikasi berdasarkan pasal.
+Mekanisme:
+
+```yaml
+dasar_hukum:
+  umum: [PemberitahuanPHK, HakAtasPesangonUPMKUPH, LingkupUPH]
+  bersyarat:
+    alasan_phk:
+      EfisiensiRugi: [EfisiensiRugi]
+      Mangkir: [Mangkir]
+```
+
+1. Ambil `umum`; tambahkan entri `bersyarat.<field>[nilai]`.
+2. Resolusi tiap individu: `ktn:pasal`, `dct:source` → judul regulasi,
+   `ktn:tautanSumber`.
+3. Deduplikasi berdasarkan pasal + regulasi, urutkan.
+4. Jika individu tidak ditemukan: gagal (422), jangan dilewati.
+
+Per dokumen:
+
+- **PHK pemberitahuan**: `PemberitahuanPHK`, `HakAtasPesangonUPMKUPH`,
+  `LingkupUPH` + pasal alasan.
+- **PHK keputusan**: sama + `PelaporanPHK` (tidak ada penolakan) atau
+  `PenyelesaianPerselisihanPHK` (bipartit).
+- **Cuti**: `CutiTahunan12HariUu62023` / `CutiHaid` / `UpahCutiMenikah` /
+  `UpahCutiKeluarga2Hari` / `UpahCutiKematianSerumah` / `CutiKeguguran` /
+  `KetentuanCutiMelahirkan` + `KetentuanUpahCutiMelahirkan`.
+- **PKWT**: `DasarPKWT`, `FormalitasPKWT`, `BatasJangkaWaktuPKWT`,
+  `LaranganPKWTPekerjaanTetap`, `KetentuanPencatatanPKWT`,
+  `KetentuanUangKompensasiPKWT`, `BesaranUangKompensasiPKWT`.
+- **PKWTT**: `DasarPKWT`, `FormalitasPKWT`, `MasaPercobaanPKWTT`,
+  `AlasanPerjanjianKerjaBerakhir`.
+- **PP**: daftar pasal di bagian 7A.
+- **Upah**: daftar pasal di bagian 7B.
+
+Halaman 2 dimulai dengan `page-break-before: always` saat cetak PDF.
+
+Checklist pasal tetap milik jalur **Rangkuman**, bukan Template.
 
 ---
 
@@ -358,12 +474,13 @@ Urut, deduplikasi berdasarkan pasal.
 
 - [ ] `GET /dokumen/jenis`
 - [ ] `hitung` generik
-- [ ] 6 YAML (2 PHK, 2 Cuti, PKWT, PKWTT)
+- [ ] 9 YAML: 2 PHK, 2 Cuti, PKWT, PKWTT, PP, 2 Upah
+- [ ] Topik SWRL `ValidasiUpah`
 - [ ] Resolusi rujukan dari ontologi
 - [ ] Format tanggal/rupiah/desimal
 - [ ] Validasi per dokumen
-- [ ] Lampiran halaman 2
-- [ ] `peraturan_perusahaan` tidak berubah
+- [ ] Lampiran halaman 2 otomatis
+- [ ] Kode lama `peraturan_perusahaan` tidak berubah
 - [ ] Test satu kasus per varian
 
 ---
@@ -380,11 +497,14 @@ Urut, deduplikasi berdasarkan pasal.
 | PKWT | 24 bln, Rp5 jt | kompensasi 2 bln → Rp10.000.000 |
 | PKWT | 61 bln | 422 |
 | PKWTT | masa percobaan 4 bln | 422 |
-| PP | tetap | 200 |
+| PP | nama PT, nomor, tanggal | 200, tanpa hitung |
+| Upah penetapan | pokok 4 jt, tetap 0,5 jt, tidak tetap 0,5 jt | total 5 jt, validasi sesuai |
+| Upah penetapan | pokok 3 jt, tetap 1 jt | validasi “kurang dari 75%” |
+| Upah penyesuaian | 4,5 jt → 5 jt | selisih 500 rb, 11,11% |
+| Upah penyesuaian | gaji lama 0 | persentase “-” |
 
 ---
 
 ## 12. Di luar cakupan
 
-Peraturan Perusahaan (tetap editor klausul), Slip Upah, Alih Daya, Lembur,
-RPTKA, Pendaftaran Jamsos — hanya Rangkuman.
+Alih Daya, Lembur, RPTKA, dan Pendaftaran Jamsos — hanya Rangkuman.

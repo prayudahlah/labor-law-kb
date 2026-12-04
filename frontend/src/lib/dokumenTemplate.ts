@@ -283,7 +283,7 @@ const renderPhk = (varian: 'pemberitahuan' | 'keputusan') =>
       nominal_total: nilai.nominal_total === undefined ? '…' : fmtRupiah(nilai.nominal_total),
     };
 
-    const teks = isi(TEKS_PHK[varian], peta).trim();
+    const teks = isi(TEKS_PHK[varian], peta).replace(/\s+$/, '');
     const lampiran = [
       'Pasal 37 ayat (3)',
       'Pasal 40 ayat (1)',
@@ -470,7 +470,7 @@ const renderCuti = (varian: 'permohonan' | 'persetujuan') =>
       nama_pemberi_izin: fakta.nama_pemberi_izin ?? '',
       jabatan_pemberi_izin: fakta.jabatan_pemberi_izin ?? '',
     };
-    const teksDasar = isi(TEKS_CUTI[varian], peta).trim();
+    const teksDasar = isi(TEKS_CUTI[varian], peta).replace(/\s+$/, '');
     const pasal = pasalCuti(c.jenis);
     return { teks: `${teksDasar}\n\n${lampiranTeks(pasal)}`, pasal };
   };
@@ -624,7 +624,7 @@ const renderPkwt = (fakta: Record<string, string>, nilai: NilaiHitung): HasilTem
     nama_pejabat: fakta.nama_pejabat || fakta.nama_wakil || '',
     jabatan_pejabat: fakta.jabatan_pejabat || fakta.jabatan_wakil || '',
   };
-  const teksDasar = isi(TEKS_PKWT, peta).trim();
+  const teksDasar = isi(TEKS_PKWT, peta).replace(/\s+$/, '');
   const pasal = [
     'Pasal 8 ayat (1) PP 35/2021',
     'Pasal 14 ayat (1) PP 35/2021',
@@ -739,7 +739,7 @@ const renderPkwtt = (fakta: Record<string, string>): HasilTemplate => {
     nama_pejabat: fakta.nama_pejabat || fakta.nama_wakil || '',
     jabatan_pejabat: fakta.jabatan_pejabat || fakta.jabatan_wakil || '',
   };
-  const teksDasar = isi(TEKS_PKWTT, peta).trim();
+  const teksDasar = isi(TEKS_PKWTT, peta).replace(/\s+$/, '');
   const pasal = [
     'Pasal 56 ayat (2) UU 6/2023',
     'Pasal 57 ayat (1) UU 6/2023',
@@ -854,6 +854,342 @@ const validasiPkwtt = (fakta: Record<string, string>): string[] => {
   }
   return pesan;
 };
+
+/* ------------------------------------------------------------------ */
+/* Peraturan Perusahaan                                                */
+/* ------------------------------------------------------------------ */
+
+const PP_FIELDS: TemplateField[] = [
+  { key: 'nama_perusahaan', label: 'Nama perusahaan', tipe: 'text', wajib: true },
+  { key: 'nomor_peraturan', label: 'Nomor peraturan', tipe: 'text', wajib: true },
+  { key: 'tanggal_berlaku', label: 'Tanggal berlaku', tipe: 'date', wajib: true },
+  { key: 'jam_mulai', label: 'Jam mulai kerja', tipe: 'text', wajib: true, placeholder: '08:00' },
+  { key: 'jam_selesai', label: 'Jam selesai kerja', tipe: 'text', wajib: true, placeholder: '16:00' },
+  { key: 'hari_libur', label: 'Hari libur resmi', tipe: 'text', wajib: false, bantuan: 'Default: mengikuti ketetapan pemerintah.' },
+  { key: 'jabatan_dikecualikan', label: 'Jabatan dikecualikan dari lembur', tipe: 'text', wajib: false, bantuan: 'Default: tidak ada.' },
+  { key: 'peraturan_lain', label: 'Larangan tambahan', tipe: 'textarea', wajib: false, bantuan: 'Default: tidak ada ketentuan tambahan.' },
+  { key: 'masa_berlaku', label: 'Masa berlaku', tipe: 'text', wajib: false, bantuan: 'Default: selama belum diubah.' },
+  { key: 'kota', label: 'Kota', tipe: 'text', wajib: true },
+  { key: 'tanggal', label: 'Tanggal surat', tipe: 'date', wajib: true },
+  { key: 'nama_pimpinan', label: 'Nama pimpinan', tipe: 'text', wajib: true },
+  { key: 'jabatan', label: 'Jabatan pimpinan', tipe: 'text', wajib: true },
+];
+
+const renderPp = (fakta: Record<string, string>): HasilTemplate => {
+  const peta: Record<string, string> = {
+    nama_perusahaan: fakta.nama_perusahaan ?? '',
+    nomor_peraturan: fakta.nomor_peraturan ?? '',
+    tanggal_berlaku: fmtTanggal(fakta.tanggal_berlaku ?? ''),
+    jam_mulai: fakta.jam_mulai ?? '',
+    jam_selesai: fakta.jam_selesai ?? '',
+    hari_libur: fakta.hari_libur?.trim() || 'mengikuti ketetapan pemerintah',
+    jabatan_dikecualikan: fakta.jabatan_dikecualikan?.trim() || 'tidak ada',
+    peraturan_lain: fakta.peraturan_lain?.trim() || 'tidak ada ketentuan tambahan',
+    masa_berlaku: fakta.masa_berlaku?.trim() || 'selama belum diubah',
+    kota: fakta.kota ?? '',
+    tanggal: fmtTanggal(fakta.tanggal ?? ''),
+    nama_pimpinan: fakta.nama_pimpinan ?? '',
+    jabatan: fakta.jabatan ?? '',
+  };
+  const teksDasar = isi(TEKS_PP, peta).replace(/\s+$/, '');
+  const pasal = [
+    'Pasal 21 ayat (2) PP 35/2021',
+    'Pasal 22 PP 35/2021',
+    'Pasal 79 ayat (2) huruf a UU 13/2003',
+    'Pasal 78 ayat (1) UU 13/2003',
+    'Pasal 26 ayat (1) PP 35/2021',
+    'Pasal 28 ayat (1) PP 35/2021',
+    'Pasal 29 ayat (1) PP 35/2021',
+    'Pasal 27 ayat (5) PP 35/2021',
+    'Pasal 85 ayat (2)–(3) UU 13/2003',
+    'Pasal 14–15 UU 24/2011',
+  ];
+  return { teks: `${teksDasar}\n\n${lampiranTeks(pasal)}`, pasal };
+};
+
+const TEKS_PP = `PERATURAN PERUSAHAAN
+{nama_perusahaan}
+Nomor: {nomor_peraturan}
+
+Ruang lingkup. Peraturan ini berlaku bagi seluruh pekerja {nama_perusahaan} ("Perusahaan") sejak {tanggal_berlaku}. Singkatan: UUK = UU 13/2003 sebagaimana diubah dengan UU 6/2023; PP 35 = PP 35/2021; PP 36 = PP 36/2021. Ketentuan peraturan ini tidak boleh lebih rendah dari peraturan perundang-undangan. Perubahan peraturan diumumkan tertulis kepada pekerja.
+
+Waktu kerja. 5 hari kerja, 8 jam sehari, 40 jam seminggu, 2 hari istirahat mingguan (Ps. 21 ayat (2) dan Ps. 22 PP 35), pukul {jam_mulai}–{jam_selesai}, dengan istirahat antar jam kerja (Ps. 79 ayat (2) huruf a UUK). Hari libur resmi {hari_libur}; bekerja pada hari libur resmi dibayar upah lembur (Ps. 85 ayat (2)–(3) UU 13/2003).
+
+Lembur. Hanya atas perintah tertulis Perusahaan dan persetujuan pekerja, paling lama 4 jam sehari dan 18 jam seminggu (Ps. 78 ayat (1) UUK; Ps. 26 ayat (1) dan Ps. 28 ayat (1) PP 35). Upah lembur sebesar 1/173 upah sebulan dikali pengali Ps. 31 PP 35 (hari kerja: 1,5 kali jam pertama dan 2 kali jam berikutnya; hari istirahat atau libur resmi: 2, 3, dan 4 kali menurut jam kerjanya), disertai makanan dan minuman (Ps. 29 ayat (1) PP 35). Jabatan yang dikecualikan: {jabatan_dikecualikan}.
+
+Jaminan sosial. Perusahaan mendaftarkan pekerja pada BPJS Ketenagakerjaan (JKK, JKM, JHT, JP, JKP) dan BPJS Kesehatan sejak mulai bekerja (Ps. 14–15 UU 24/2011; Ps. 4 PP 44/2015; Ps. 2 PP 46/2015; Ps. 4 PP 45/2015; Ps. 5 PP 37/2021), memotong iuran bagian pekerja, dan menyetorkannya.
+
+Tata tertib. Pekerja wajib melaksanakan tugas dengan jujur dan tepat waktu, menaati perintah kerja yang sah, menjaga rahasia dan aset Perusahaan, serta bersikap sopan tanpa diskriminasi, pelecehan, atau kekerasan. Dilarang: {peraturan_lain}.
+
+Sanksi disiplin. Pelanggaran dikenai surat peringatan pertama, kedua, dan ketiga, masing-masing berlaku 6 bulan, yang dijatuhkan secara bertahap kecuali pelanggaran bersifat mendesak. Denda hanya dikenakan atas pelanggaran yang diatur tertulis, dalam batas Ps. 59 ayat (1) PP 36 dan Ps. 88A ayat (7) UUK. Pekerja diberi kesempatan membela diri sebelum sanksi dijatuhkan.
+
+Penutup. Keluhan pekerja diselesaikan lebih dulu secara musyawarah dengan atasan dan bagian SDM. Peraturan ini berlaku {masa_berlaku} sejak {tanggal_berlaku} dan diberitahukan serta dibagikan kepada seluruh pekerja.
+
+{kota}, {tanggal}
+{nama_perusahaan}
+
+[TTD]
+
+{nama_pimpinan}, {jabatan}`;
+
+/* ------------------------------------------------------------------ */
+/* Upah                                                               */
+/* ------------------------------------------------------------------ */
+
+const UPAH_KOP: TemplateField[] = [
+  { key: 'nama_perusahaan', label: 'Nama perusahaan', tipe: 'text', wajib: true },
+  { key: 'alamat_perusahaan', label: 'Alamat perusahaan', tipe: 'textarea', wajib: true },
+  { key: 'kontak_perusahaan', label: 'Kontak perusahaan', tipe: 'text', wajib: false },
+];
+
+const UPAH_PEKAJA: TemplateField[] = [
+  { key: 'nama_pekerja', label: 'Nama pekerja', tipe: 'text', wajib: true },
+  { key: 'nik_pekerja', label: 'NIK pekerja', tipe: 'text', wajib: true },
+  { key: 'jabatan_pekerja', label: 'Jabatan pekerja', tipe: 'text', wajib: true },
+  { key: 'tanggal_mulai_kerja', label: 'Tanggal mulai bekerja', tipe: 'date', wajib: true },
+];
+
+const UPAH_BERSAMA: TemplateField[] = [
+  ...UPAH_KOP,
+  { key: 'nomor_surat', label: 'Nomor surat', tipe: 'text', wajib: true },
+  { key: 'nama_penandatangan', label: 'Nama penandatangan', tipe: 'text', wajib: true },
+  { key: 'jabatan_penandatangan', label: 'Jabatan penandatangan', tipe: 'text', wajib: true },
+  ...UPAH_PEKAJA,
+  { key: 'upah_minimum', label: 'UMP/UMK setempat (opsional)', tipe: 'number', wajib: false, bantuan: 'Isi untuk memeriksa batas upah minimum.' },
+  { key: 'tanggal_berlaku', label: 'Tanggal berlaku', tipe: 'date', wajib: true },
+  { key: 'tempat', label: 'Tempat', tipe: 'text', wajib: true },
+  { key: 'tanggal_surat', label: 'Tanggal surat', tipe: 'date', wajib: true },
+];
+
+const UPAH_PENETAPAN: TemplateField[] = [
+  ...UPAH_BERSAMA,
+  { key: 'status_pekerja', label: 'Status hubungan kerja', tipe: 'select', wajib: true, pilihan: [
+    { nilai: 'PKWT', label: 'PKWT' },
+    { nilai: 'PKWTT', label: 'PKWTT' },
+    { nilai: 'Harian Lepas', label: 'Harian Lepas' },
+    { nilai: 'Borongan', label: 'Borongan' },
+  ] },
+  { key: 'gaji_pokok', label: 'Gaji pokok (Rp)', tipe: 'number', wajib: true },
+  { key: 'tunjangan_tetap', label: 'Tunjangan tetap (Rp)', tipe: 'number', wajib: false },
+  { key: 'tunjangan_tidak_tetap', label: 'Tunjangan tidak tetap (Rp)', tipe: 'number', wajib: false },
+];
+
+const UPAH_PENYESUAIAN: TemplateField[] = [
+  ...UPAH_BERSAMA,
+  { key: 'dasar_penyesuaian', label: 'Dasar penyesuaian', tipe: 'select', wajib: true, pilihan: [
+    { nilai: 'Peninjauan berkala', label: 'Peninjauan berkala' },
+    { nilai: 'Kenaikan upah minimum', label: 'Kenaikan upah minimum' },
+    { nilai: 'Promosi/jabatan', label: 'Promosi/jabatan' },
+    { nilai: 'Kesepakatan', label: 'Kesepakatan' },
+    { nilai: 'Lainnya', label: 'Lainnya' },
+  ] },
+  { key: 'keterangan_penyesuaian', label: 'Keterangan penyesuaian', tipe: 'textarea', wajib: false },
+  { key: 'gaji_pokok_lama', label: 'Gaji pokok lama (Rp)', tipe: 'number', wajib: true },
+  { key: 'tunjangan_tetap_lama', label: 'Tunjangan tetap lama (Rp)', tipe: 'number', wajib: false },
+  { key: 'tunjangan_tidak_tetap_lama', label: 'Tunjangan tidak tetap lama (Rp)', tipe: 'number', wajib: false },
+  { key: 'gaji_pokok', label: 'Gaji pokok baru (Rp)', tipe: 'number', wajib: true },
+  { key: 'tunjangan_tetap', label: 'Tunjangan tetap baru (Rp)', tipe: 'number', wajib: false },
+  { key: 'tunjangan_tidak_tetap', label: 'Tunjangan tidak tetap baru (Rp)', tipe: 'number', wajib: false },
+];
+
+const totalUpah = (pokok: string, tetap: string, tidakTetap: string): number =>
+  angka(pokok) + angka(tetap) + angka(tidakTetap);
+
+const hasilValidasiUpah = (fakta: Record<string, string>, total: number): string => {
+  const pokok = angka(fakta.gaji_pokok);
+  const tetap = angka(fakta.tunjangan_tetap);
+  if (pokok > 0 && pokok < 0.75 * (pokok + tetap)) {
+    return 'Tidak sesuai: upah pokok kurang dari 75% dari upah pokok + tunjangan tetap.';
+  }
+  const minimum = angka(fakta.upah_minimum);
+  if (minimum > 0 && total < minimum) {
+    return 'Tidak sesuai: total upah di bawah upah minimum yang berlaku.';
+  }
+  return 'Sesuai dengan ketentuan pengupahan yang berlaku.';
+};
+
+const pasalUpah = (): string[] => [
+  'Pasal 88 ayat (1) UU 6/2023',
+  'Pasal 88A ayat (1) UU 6/2023',
+  'Pasal 88A ayat (3) UU 6/2023',
+  'Pasal 88E ayat (2) UU 6/2023',
+  'Pasal 94 UU 13/2003',
+  'Pasal 7 ayat (2) PP 36/2021',
+  'Pasal 23 ayat (2) PP 36/2021',
+  'Pasal 65 PP 36/2021',
+];
+
+const renderPenetapanUpah = (fakta: Record<string, string>): HasilTemplate => {
+  const total = totalUpah(fakta.gaji_pokok, fakta.tunjangan_tetap, fakta.tunjangan_tidak_tetap);
+  const peta: Record<string, string> = {
+    nama_perusahaan: fakta.nama_perusahaan ?? '',
+    alamat_perusahaan: fakta.alamat_perusahaan ?? '',
+    kontak_perusahaan: fakta.kontak_perusahaan ?? '',
+    nomor_surat: fakta.nomor_surat ?? '',
+    nama_penandatangan: fakta.nama_penandatangan ?? '',
+    jabatan_penandatangan: fakta.jabatan_penandatangan ?? '',
+    nama_pekerja: fakta.nama_pekerja ?? '',
+    nik_pekerja: fakta.nik_pekerja ?? '',
+    jabatan_pekerja: fakta.jabatan_pekerja ?? '',
+    status_pekerja: fakta.status_pekerja ?? '',
+    tanggal_mulai_kerja: fmtTanggal(fakta.tanggal_mulai_kerja ?? ''),
+    gaji_pokok: fmtRupiah(angka(fakta.gaji_pokok)),
+    tunjangan_tetap: fmtRupiah(angka(fakta.tunjangan_tetap)),
+    tunjangan_tidak_tetap: fmtRupiah(angka(fakta.tunjangan_tidak_tetap)),
+    total_upah: fmtRupiah(total),
+    tanggal_berlaku: fmtTanggal(fakta.tanggal_berlaku ?? ''),
+    hasil_validasi: hasilValidasiUpah(fakta, total),
+    tempat: fakta.tempat ?? '',
+    tanggal_surat: fmtTanggal(fakta.tanggal_surat ?? ''),
+  };
+  const teksDasar = isi(TEKS_PENETAPAN_UPAH, peta).replace(/\s+$/, '');
+  const pasal = pasalUpah();
+  return { teks: `${teksDasar}\n\n${lampiranTeks(pasal)}`, pasal };
+};
+
+const renderPenyesuaianUpah = (fakta: Record<string, string>): HasilTemplate => {
+  const lama = totalUpah(
+    fakta.gaji_pokok_lama,
+    fakta.tunjangan_tetap_lama,
+    fakta.tunjangan_tidak_tetap_lama,
+  );
+  const baru = totalUpah(fakta.gaji_pokok, fakta.tunjangan_tetap, fakta.tunjangan_tidak_tetap);
+  const selisih = baru - lama;
+  const persentase = lama > 0 ? (selisih / lama) * 100 : null;
+  const masaKerja = selisihBulan(fakta.tanggal_mulai_kerja ?? '', fakta.tanggal_berlaku ?? '');
+  const peta: Record<string, string> = {
+    nama_perusahaan: fakta.nama_perusahaan ?? '',
+    alamat_perusahaan: fakta.alamat_perusahaan ?? '',
+    kontak_perusahaan: fakta.kontak_perusahaan ?? '',
+    nomor_surat: fakta.nomor_surat ?? '',
+    nama_penandatangan: fakta.nama_penandatangan ?? '',
+    jabatan_penandatangan: fakta.jabatan_penandatangan ?? '',
+    nama_pekerja: fakta.nama_pekerja ?? '',
+    nik_pekerja: fakta.nik_pekerja ?? '',
+    jabatan_pekerja: fakta.jabatan_pekerja ?? '',
+    tanggal_mulai_kerja: fmtTanggal(fakta.tanggal_mulai_kerja ?? ''),
+    masa_kerja: masaKerjaTeks(masaKerja),
+    dasar_penyesuaian: fakta.dasar_penyesuaian ?? '',
+    keterangan_penyesuaian: fakta.keterangan_penyesuaian || '-',
+    gaji_pokok_lama: fmtRupiah(angka(fakta.gaji_pokok_lama)),
+    tunjangan_tetap_lama: fmtRupiah(angka(fakta.tunjangan_tetap_lama)),
+    tunjangan_tidak_tetap_lama: fmtRupiah(angka(fakta.tunjangan_tidak_tetap_lama)),
+    gaji_pokok: fmtRupiah(angka(fakta.gaji_pokok)),
+    tunjangan_tetap: fmtRupiah(angka(fakta.tunjangan_tetap)),
+    tunjangan_tidak_tetap: fmtRupiah(angka(fakta.tunjangan_tidak_tetap)),
+    total_upah_lama: fmtRupiah(lama),
+    total_upah_baru: fmtRupiah(baru),
+    selisih_upah: fmtRupiah(Math.abs(selisih)),
+    persentase: persentase === null ? '-' : fmtDesimal(Math.abs(persentase)),
+    tanggal_berlaku: fmtTanggal(fakta.tanggal_berlaku ?? ''),
+    hasil_validasi: hasilValidasiUpah(fakta, baru),
+    tempat: fakta.tempat ?? '',
+    tanggal_surat: fmtTanggal(fakta.tanggal_surat ?? ''),
+  };
+  const teksDasar = isi(TEKS_PENYESUAIAN_UPAH, peta).replace(/\s+$/, '');
+  const pasal = pasalUpah();
+  return { teks: `${teksDasar}\n\n${lampiranTeks(pasal)}`, pasal };
+};
+
+const TEKS_PENETAPAN_UPAH = `{nama_perusahaan}
+{alamat_perusahaan}
+{kontak_perusahaan}
+
+SURAT PENETAPAN UPAH
+Nomor: {nomor_surat}
+
+Yang bertanda tangan di bawah ini:
+Nama: {nama_penandatangan}
+Jabatan: {jabatan_penandatangan}
+
+Dalam hal ini bertindak untuk dan atas nama {nama_perusahaan}, dengan ini menetapkan upah bagi pekerja berikut:
+Nama: {nama_pekerja}
+NIK: {nik_pekerja}
+Jabatan: {jabatan_pekerja}
+Status Hubungan Kerja: {status_pekerja}
+Tanggal Mulai Bekerja: {tanggal_mulai_kerja}
+
+Adapun besaran upah yang ditetapkan adalah sebagai berikut:
+- Gaji Pokok: Rp{gaji_pokok}
+- Tunjangan Tetap: Rp{tunjangan_tetap}
+- Tunjangan Tidak Tetap: Rp{tunjangan_tidak_tetap}
+- Total Upah: Rp{total_upah}
+
+Penetapan upah tersebut berlaku mulai tanggal {tanggal_berlaku}.
+
+Berdasarkan hasil pemeriksaan sistem, kesesuaian upah terhadap ketentuan pengupahan yang berlaku adalah: {hasil_validasi}.
+
+Demikian surat penetapan upah ini dibuat untuk diketahui dan dilaksanakan sebagaimana mestinya.
+
+{tempat}, {tanggal_surat}
+
+Hormat kami,
+{nama_perusahaan}
+
+[TTD]
+
+{nama_penandatangan}
+{jabatan_penandatangan}`;
+
+const TEKS_PENYESUAIAN_UPAH = `{nama_perusahaan}
+{alamat_perusahaan}
+{kontak_perusahaan}
+
+SURAT PEMBERITAHUAN PENYESUAIAN UPAH
+Nomor: {nomor_surat}
+
+Yang bertanda tangan di bawah ini:
+Nama: {nama_penandatangan}
+Jabatan: {jabatan_penandatangan}
+
+Dalam hal ini bertindak untuk dan atas nama {nama_perusahaan}, dengan ini memberitahukan penyesuaian upah terhadap pekerja berikut:
+Nama: {nama_pekerja}
+NIK: {nik_pekerja}
+Jabatan: {jabatan_pekerja}
+Tanggal Mulai Bekerja: {tanggal_mulai_kerja}
+Masa Kerja: {masa_kerja}
+
+Penyesuaian upah dilakukan berdasarkan pertimbangan berikut:
+Dasar Penyesuaian: {dasar_penyesuaian}
+Keterangan: {keterangan_penyesuaian}
+
+Adapun rincian perubahan upah adalah sebagai berikut:
+- Gaji Pokok: Rp{gaji_pokok_lama} → Rp{gaji_pokok}
+- Tunjangan Tetap: Rp{tunjangan_tetap_lama} → Rp{tunjangan_tetap}
+- Tunjangan Tidak Tetap: Rp{tunjangan_tidak_tetap_lama} → Rp{tunjangan_tidak_tetap}
+- Total Upah: Rp{total_upah_lama} → Rp{total_upah_baru}
+
+Dengan demikian, terdapat perubahan upah sebesar Rp{selisih_upah} atau {persentase}%.
+
+Penyesuaian upah ini mulai berlaku pada tanggal {tanggal_berlaku}.
+
+Berdasarkan hasil pemeriksaan sistem, kesesuaian upah setelah penyesuaian terhadap ketentuan pengupahan yang berlaku adalah: {hasil_validasi}.
+
+Demikian surat pemberitahuan ini disampaikan untuk diketahui dan dilaksanakan sebagaimana mestinya.
+
+{tempat}, {tanggal_surat}
+
+Hormat kami,
+{nama_perusahaan}
+
+[TTD]
+
+{nama_penandatangan}
+{jabatan_penandatangan}`;
+
+const validasiUpah = (fakta: Record<string, string>): string[] => {
+  const pesan: string[] = [];
+  if (angka(fakta.gaji_pokok) <= 0) pesan.push('Gaji pokok harus lebih dari 0.');
+  if (fakta.upah_minimum && angka(fakta.upah_minimum) <= 0) {
+    pesan.push('UMP/UMK harus lebih dari 0 bila diisi.');
+  }
+  return pesan;
+};
+
+const validasiPenyesuaian = (fakta: Record<string, string>): string[] => [
+  ...validasiUpah(fakta),
+  ...(angka(fakta.gaji_pokok_lama) <= 0 ? ['Gaji pokok lama harus lebih dari 0.'] : []),
+];
 
 /* ------------------------------------------------------------------ */
 /* Registry                                                            */
@@ -972,6 +1308,42 @@ export const GRUP_TEMPLATE: Record<string, GrupTemplate> = {
       },
     ],
   },
+  DokumenPeraturanPerusahaan: {
+    label: 'Peraturan Perusahaan',
+    varian: [
+      {
+        kode: 'peraturan_perusahaan_draf',
+        label: 'Peraturan Perusahaan',
+        kopBaris: 0,
+        judulBaris: 3,
+        fields: PP_FIELDS,
+        render: renderPp,
+      },
+    ],
+  },
+  DokumenSlipUpah: {
+    label: 'Upah',
+    varian: [
+      {
+        kode: 'surat_penetapan_upah',
+        label: 'Penetapan',
+        kopBaris: 3,
+        judulBaris: 2,
+        fields: UPAH_PENETAPAN,
+        render: renderPenetapanUpah,
+        validasi: validasiUpah,
+      },
+      {
+        kode: 'surat_penyesuaian_upah',
+        label: 'Penyesuaian',
+        kopBaris: 3,
+        judulBaris: 2,
+        fields: UPAH_PENYESUAIAN,
+        render: renderPenyesuaianUpah,
+        validasi: validasiPenyesuaian,
+      },
+    ],
+  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -997,14 +1369,33 @@ export function judulTemplate(
   fakta: Record<string, string>,
   def: TemplateDef,
 ): string {
-  const nama = (fakta.nama_pekerja || fakta.nama_pemohon || '').trim();
+  const nama = (
+    fakta.nama_pekerja ||
+    fakta.nama_pemohon ||
+    fakta.nama_perusahaan ||
+    ''
+  ).trim();
   const dasar =
     preset.id === 'DokumenSuratPHK'
       ? 'Surat PHK'
       : preset.id === 'DokumenSuratCuti'
         ? 'Cuti'
-        : def.label;
+        : preset.id === 'DokumenPeraturanPerusahaan'
+          ? 'Peraturan Perusahaan'
+          : def.label;
   return nama ? `${dasar} — ${nama}` : preset.nama;
+}
+
+/** Nama tampilan kartu (katalog masih memakai "Slip Upah"). */
+export function namaTampil(preset: DokumenPreset): string {
+  return preset.id === 'DokumenSlipUpah' ? 'Upah' : preset.nama;
+}
+
+export function deskripsiTampil(preset: DokumenPreset): string | null {
+  if (preset.id === 'DokumenSlipUpah') {
+    return 'Surat penetapan dan penyesuaian upah pekerja';
+  }
+  return preset.deskripsi ?? null;
 }
 
 function lampiranTeks(pasal: string[]): string {
