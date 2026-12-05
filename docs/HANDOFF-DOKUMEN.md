@@ -20,6 +20,14 @@ Prinsip:
 - Teks surat ada di YAML backend; frontend hanya merender `fields` + `template`.
 - Frontend memetakan `DokumenPreset.id` → `grup`.
 
+Pembagian validasi:
+
+| Lapisan | Tugas |
+|---|---|
+| Frontend | cek cepat field wajib/format; bukan penentu |
+| Backend | validasi final saat `POST /dokumen`; gagal → `422` + `detail` |
+| SWRL | inferensi hak yang sudah ada; rule baru **opsional** dan milik pemilik SWRL |
+
 ---
 
 ## 1. API
@@ -374,9 +382,11 @@ persentase = selisih / total_lama × 100 ("-" bila lama 0)
 masa_kerja = bulan antara tanggal_mulai_kerja dan tanggal_berlaku
 ```
 
-**SWRL — topik baru `ValidasiUpah`** (belum ada di `Forms.java`):
+**Validasi upah — backend (wajib)**
 
-| Fakta input | Sumber |
+Backend menghitung `HASIL_VALIDASI` dari fakta:
+
+| Fakta | Sumber |
 |---|---|
 | `upahPokok` | gaji_pokok |
 | `tunjanganTetap` | tunjangan_tetap |
@@ -385,18 +395,28 @@ masa_kerja = bulan antara tanggal_mulai_kerja dan tanggal_berlaku
 
 Aturan:
 
-1. `upahPokok ≥ 0,75 × (upahPokok + tunjanganTetap)` → `UpahSesuaiKomposisi`
-2. sebaliknya → `UpahTidakSesuaiKomposisi`
-3. bila `upahMinimum` ada: total ≥ minimum → `UpahMemenuhiMinimum`
-4. sebaliknya → `UpahDiBawahMinimum`
+1. `upahPokok ≥ 0,75 × (upahPokok + tunjanganTetap)` → sesuai komposisi
+2. sebaliknya → tidak sesuai komposisi
+3. bila `upahMinimum` ada: total ≥ minimum → memenuhi minimum
+4. sebaliknya → di bawah minimum
 
-Backend memetakan kelas ke `HASIL_VALIDASI`:
+Teks `HASIL_VALIDASI`:
 
 ```text
 Sesuai dengan ketentuan pengupahan yang berlaku.
 Tidak sesuai: upah pokok kurang dari 75% dari upah pokok + tunjangan tetap.
 Tidak sesuai: total upah di bawah upah minimum yang berlaku.
 ```
+
+Bila `upah_minimum` kosong, aturan minimum dilewati.
+
+**Opsional — SWRL `ValidasiUpah`**
+
+Topik ini **milik pemilik SWRL**, bukan backend. Jika tersedia, backend boleh
+memanggil `/infer` dan memetakan kelas (`UpahSesuaiKomposisi`,
+`UpahTidakSesuaiKomposisi`, `UpahMemenuhiMinimum`, `UpahDiBawahMinimum`) ke
+teks di atas. Jika tidak tersedia, validasi tetap dihitung backend (Java).
+**Backend tidak perlu membuat rule SWRL baru.**
 
 Validasi form: nominal ≥ 0; total baru > 0; `upah_minimum` > 0 bila diisi.
 
@@ -474,11 +494,11 @@ Checklist pasal tetap milik jalur **Rangkuman**, bukan Template.
 
 - [ ] `GET /dokumen/jenis`
 - [ ] `hitung` generik
-- [ ] 9 YAML: 2 PHK, 2 Cuti, PKWT, PKWTT, PP, 2 Upah
-- [ ] Topik SWRL `ValidasiUpah`
 - [ ] Resolusi rujukan dari ontologi
 - [ ] Format tanggal/rupiah/desimal
-- [ ] Validasi per dokumen
+- [ ] 9 YAML: 2 PHK, 2 Cuti, PKWT, PKWTT, PP, 2 Upah
+- [ ] Validasi per dokumen di backend (termasuk upah)
+- [ ] SWRL baru hanya jika pemilik SWRL menyediakannya (opsional)
 - [ ] Lampiran halaman 2 otomatis
 - [ ] Kode lama `peraturan_perusahaan` tidak berubah
 - [ ] Test satu kasus per varian
