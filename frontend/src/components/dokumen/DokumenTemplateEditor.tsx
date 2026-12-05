@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { hitungTopik } from '../../services/dokumenService';
 import { cx } from '../../lib/cx';
 import {
-  cetakSurat,
   type GrupTemplate,
   type NilaiHitung,
   type TemplateDef,
   type TemplateField,
 } from '../../lib/dokumenTemplate';
+import { buatPdfSurat, namaBerkasPdf } from '../../lib/unduhPdf';
 import type { DokumenPreset } from '../../types/api';
 import { IconCopy, IconDownload } from '../common/icons';
 
@@ -87,6 +87,14 @@ export default function DokumenTemplateEditor({
   const [hitungError, setHitungError] = useState<string | null>(null);
   const [coba, setCoba] = useState(false);
   const [status, setStatus] = useState<'idle' | 'tersalin' | 'gagal'>('idle');
+  const [pdf, setPdf] = useState<{ url: string; nama: string } | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pdf) URL.revokeObjectURL(pdf.url);
+    };
+  }, [pdf]);
 
   useEffect(() => {
     if (!def.hitungTopik || !def.inferFakta) {
@@ -146,7 +154,23 @@ export default function DokumenTemplateEditor({
     window.setTimeout(() => setStatus('idle'), 2000);
   };
 
-  const cetak = () => cetakSurat(hasil.teks, def);
+  const cetak = () => {
+    try {
+      const blob = buatPdfSurat(hasil.teks, def);
+      const nama = namaBerkasPdf(def, fakta);
+      const url = URL.createObjectURL(blob);
+      setPdf({ url, nama });
+      setPdfError(null);
+      const tautan = document.createElement('a');
+      tautan.href = url;
+      tautan.download = nama;
+      document.body.appendChild(tautan);
+      tautan.click();
+      tautan.remove();
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : 'Gagal membuat PDF.');
+    }
+  };
 
   const ubahVarian = (kode: string) => {
     if (kode === def.kode) return;
@@ -313,6 +337,30 @@ export default function DokumenTemplateEditor({
                 </button>
               </div>
             </header>
+            {pdf && (
+              <div className="shrink-0 border-b border-line bg-navy-soft/50 px-3 py-1.5 text-[10.5px] text-ink">
+                PDF siap: <span className="font-medium">{pdf.nama}</span>.{' '}
+                <a
+                  href={pdf.url}
+                  download={pdf.nama}
+                  className="font-medium text-navy underline decoration-navy/40 underline-offset-2"
+                >
+                  Unduh
+                </a>
+                {' · '}
+                <a
+                  href={pdf.url}
+                  className="font-medium text-navy underline decoration-navy/40 underline-offset-2"
+                >
+                  Buka PDF
+                </a>
+              </div>
+            )}
+            {pdfError && (
+              <div className="shrink-0 border-b border-danger/30 bg-danger-soft px-3 py-1.5 text-[10.5px] text-danger">
+                Gagal membuat PDF: {pdfError}
+              </div>
+            )}
             <PratinjauSurat teks={hasil.teks} def={def} />
           </section>
         </div>

@@ -483,8 +483,8 @@ Checklist pasal tetap milik jalur **Rangkuman**, bukan Template.
   hover; selalu tampil di layar sentuh).
 - Template: field kiri, pratinjau kanan; angka SWRL diperbarui dengan debounce
   ±650 ms.
-- Tombol: **Simpan**, **Salin** (Markdown), **Unduh PDF** (dialog cetak, A4,
-  halaman 2 dimulai baru).
+- Tombol: **Simpan**, **Salin** (Markdown), **Unduh PDF** (file PDF A4
+  langsung; jika browser memblokir unduhan, tersedia tautan **Buka PDF**).
 - Riwayat menyimpan `fakta`, `suratTeks`, `alur`, `kodeVarian`.
 - Mock: `frontend/src/lib/dokumenTemplate.ts`; dihapus setelah backend siap.
 
