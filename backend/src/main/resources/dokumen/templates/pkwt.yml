@@ -1,0 +1,388 @@
+schema_version: 1
+kode: pkwt
+preset: DokumenPKWT
+judul: Perjanjian Kerja Waktu Tertentu (PKWT)
+status: draft_pending_expert_review
+source:
+  url: https://docs.google.com/document/d/1oNR_T_eYMGZkWLivlqP_tk5kgWT5kFnz6K_bMShf83E/edit
+  baseline: dev@2f30159
+  selection: Versi sumber pertama; versi alternatif dipakai hanya untuk catatan layout.
+fields:
+- nama: nama_perusahaan
+  label: Nama perusahaan
+  type: text
+  source: user
+  required: true
+- nama: alamat_perusahaan
+  label: Alamat perusahaan
+  type: textarea
+  source: user
+  required: true
+- nama: nama_penandatangan
+  label: Nama penandatangan
+  type: text
+  source: user
+  required: true
+- nama: jabatan_penandatangan
+  label: Jabatan penandatangan
+  type: text
+  source: user
+  required: true
+- nama: nama_pekerja
+  label: Nama pekerja
+  type: text
+  source: user
+  required: true
+- nama: nik_pekerja
+  label: NIK pekerja
+  type: text
+  source: user
+  required: true
+- nama: alamat_pekerja
+  label: Alamat pekerja
+  type: textarea
+  source: user
+  required: true
+- nama: jabatan_pekerja
+  label: Jabatan pekerja
+  type: text
+  source: user
+  required: true
+- nama: nomor_perjanjian
+  label: Nomor perjanjian
+  type: text
+  source: user
+  required: true
+- nama: tanggal_perjanjian
+  label: Tanggal perjanjian
+  type: date
+  source: user
+  required: true
+- nama: tempat
+  label: Kota / kabupaten
+  type: text
+  source: user
+  required: true
+- nama: unit_lokasi_kerja
+  label: Unit / lokasi kerja
+  type: text
+  source: user
+  required: true
+- nama: uraian_pekerjaan
+  label: Uraian pekerjaan
+  type: textarea
+  source: user
+  required: true
+- nama: upah_pokok
+  label: Upah pokok
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+- nama: tunjangan_tetap
+  label: Tunjangan tetap
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+- nama: tunjangan_tidak_tetap
+  label: Tunjangan tidak tetap
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+- nama: tanggal_pembayaran_upah
+  label: Tanggal pembayaran setiap bulan
+  type: integer
+  source: user
+  required: true
+  minimum: 1
+  maximum: 31
+- nama: jam_mulai
+  label: Jam mulai kerja
+  type: time
+  source: user
+  required: true
+- nama: jam_selesai
+  label: Jam selesai kerja
+  type: time
+  source: user
+  required: true
+- nama: kota_penyelesaian_sengketa
+  label: Kota penyelesaian sengketa
+  type: text
+  source: user
+  required: true
+- nama: tanggal_mulai_kontrak
+  label: Tanggal mulai kontrak
+  type: date
+  source: user
+  required: true
+- nama: tanggal_akhir_kontrak
+  label: Tanggal akhir kontrak
+  type: date
+  source: user
+  required: true
+values:
+- nama: hari
+  source: derived
+  operation: weekday_id
+  input: tanggal_perjanjian
+- nama: upah_bulanan_total
+  source: derived
+  operation: sum
+  inputs:
+  - upah_pokok
+  - tunjangan_tetap
+  - tunjangan_tidak_tetap
+  format: idr
+validation:
+- nonnegative_wage_components
+- contract_date_and_time_order
+- review_minimum_wage_and_work_schedule
+- pkwt_end_after_start
+- review_contract_term_and_actual_extensions
+sections:
+- id: identitas
+  title: Identitas para pihak
+  type: paragraph
+  template: |-
+    Nomor: {nomor_perjanjian}
+    Pada hari ini, {hari}, tanggal {tanggal_perjanjian} di {tempat}, {nama_perusahaan}, beralamat di {alamat_perusahaan}, diwakili oleh {nama_penandatangan} selaku {jabatan_penandatangan} (Perusahaan), dan {nama_pekerja}, NIK {nik_pekerja}, beralamat di {alamat_pekerja} (Pekerja), sepakat membuat perjanjian kerja ini.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: bentuk
+  title: Bentuk
+  type: paragraph
+  template: |-
+    Perjanjian ini tertulis, berbahasa Indonesia dan berhuruf Latin. Jika terdapat perbedaan penafsiran versi bahasa asing, versi Indonesia berlaku. Perusahaan mencatatkannya kepada kementerian ketenagakerjaan sesuai batas waktu dalam ketentuan.
+  references:
+  - ktn:FormalitasPKWT
+  - ktn:BahasaPKWTDominan
+  - ktn:KetentuanPencatatanPKWT
+  source_citations:
+  - UU 6/2023 Pasal 57(1)–(2)
+  - PP 35/2021 Pasal 14(1)
+  review_status: pending_expert
+  review_note: Batas 3 hari pada sumber perlu dicocokkan dengan teks KB.
+- id: pekerjaan
+  title: Pekerjaan
+  type: paragraph
+  template: |-
+    Pekerja dipekerjakan sebagai {jabatan_pekerja} di {unit_lokasi_kerja} untuk pekerjaan {uraian_pekerjaan} yang menurut jenis dan sifatnya selesai dalam waktu tertentu, bukan pekerjaan tetap. Akibat ketidaksesuaian syarat mengikuti ketentuan PKWT.
+  references:
+  - ktn:LingkupPekerjaanPKWT
+  - ktn:PKWTTidakUntukPekerjaanTetap
+  - ktn:KonversiPKWTTidakMemenuhiSyarat
+  - ktn:LaranganPKWTPekerjaanTetap
+  source_citations:
+  - UU 6/2023 Pasal 59(1)–(3)
+  - PP 35/2021 Pasal 4(2)
+  review_status: csv_record_matched
+- id: jangka_waktu
+  title: Jangka waktu
+  type: paragraph
+  template: |-
+    Sejak {tanggal_mulai_kontrak} sampai {tanggal_akhir_kontrak}. Jangka waktu termasuk perpanjangan mengikuti batas dalam ketentuan yang berlaku.
+  references:
+  - ktn:BatasJangkaWaktuPKWT
+  source_citations:
+  - PP 35/2021 Pasal 8(1)
+  review_status: pending_expert
+  review_note: Sumber menetapkan lima tahun; verifikasi jenis kontrak serta riwayat perpanjangan sebelum menyatakan
+    kepatuhan.
+- id: percobaan
+  title: Tanpa masa percobaan
+  type: paragraph
+  template: |-
+    Syarat masa percobaan dalam PKWT batal demi hukum.
+  references:
+  - ktn:BatalMasaPercobaanPKWT
+  - ktn:LaranganPercobaanPKWT
+  source_citations:
+  - UU 6/2023 Pasal 58
+  - PP 35/2021 Pasal 12
+  review_status: csv_record_matched
+- id: upah
+  title: Upah
+  type: paragraph
+  template: |-
+    Upah per bulan {upah_bulanan_total}, terdiri dari upah pokok {upah_pokok}, tunjangan tetap {tunjangan_tetap}, dan tunjangan tidak tetap {tunjangan_tidak_tetap}. Komposisi upah dan batas minimum mengikuti ketentuan yang berlaku. Upah dibayar dalam rupiah melalui bank paling lambat tanggal {tanggal_pembayaran_upah} setiap bulan, disertai bukti pembayaran. Pemotongan, denda keterlambatan, dan THR Keagamaan mengikuti ketentuan yang dirujuk.
+  references:
+  - ktn:UpahPokokMinimal75Tetap
+  - ktn:UpahPokokMinimal75PersenUu62023
+  - ktn:LaranganUpahDiBawahMinimum
+  - ktn:UpahPokokMinimalUpahMinimum
+  - ktn:PembayaranUpahRupiah
+  - ktn:PembayaranUpahMelaluiBank
+  - ktn:WaktuPembayaranUpah
+  - ktn:BuktiPembayaranUpah
+  - ktn:BatasPemotonganUpah
+  - ktn:DendaKeterlambatanUpah
+  - ktn:DendaTidakHapusKewajibanUpah
+  - ktn:KewajibanTHR
+  - ktn:BatasWaktuPembayaranTHR
+  source_citations:
+  - UU 6/2023 Pasal 94, 88E(2)
+  - PP 36/2021 Pasal 7, 23, 54, 57, 55, 53, 65, 61, 9
+  review_status: pending_expert
+  review_note: Teks sumber mencantumkan 75% dan THR H-7. Rujukan cocok sebagian; validitas upah minimum lokal tidak
+    dihitung. Tunjangan tidak tetap bukan otomatis dasar PHK.
+- id: waktu_kerja
+  title: Waktu kerja
+  type: paragraph
+  template: |-
+    5 hari kerja, 8 jam sehari, 40 jam seminggu, 2 hari istirahat mingguan, pukul {jam_mulai}–{jam_selesai}, dengan istirahat antar jam kerja.
+  references:
+  - ktn:WaktuKerja5Hari
+  - ktn:IstirahatMingguan5Hari
+  - ktn:IstirahatAntarJamKerja
+  source_citations:
+  - PP 35/2021 Pasal 21–22
+  - UU 6/2023 Pasal 79(2)a
+  review_status: pending_expert
+  review_note: Sumber mengasumsikan pola lima hari kerja; bukan generator semua pola kerja.
+- id: lembur
+  title: Lembur
+  type: paragraph
+  template: |-
+    Lembur hanya atas perintah tertulis Perusahaan dan persetujuan Pekerja, dengan batas waktu dan upah lembur menurut ketentuan yang berlaku. Dasar upah sejam dan pengali menurut jenis hari dan jam kerja mengikuti rujukan KB. Penyediaan makanan dan minuman mengikuti syarat ketentuan tersebut.
+  references:
+  - ktn:SyaratPerintahLembur
+  - ktn:BatasWaktuKerjaLembur
+  - ktn:UpahSejamLembur
+  - ktn:DasarPerhitunganUpahLembur
+  - ktn:KewajibanPelaksanaanLembur
+  - ktn:KetentuanMakanLembur
+  source_citations:
+  - UU 6/2023 Pasal 78(1)
+  - PP 35/2021 Pasal 26, 28, 29, 31, 32
+  review_status: pending_expert
+  review_note: Teks sumber memuat angka 4/18, 1/173 dan pengali 1,5/2/3/4. Jangan ubah menjadi rule YAML; resolve
+    parameter KB dan review kondisi hari libur serta makan/minum.
+- id: cuti
+  title: Cuti dan izin
+  type: paragraph
+  template: |-
+    Pekerja memperoleh cuti tahunan, izin berupah untuk peristiwa keluarga, hak upah saat sakit dan haid, serta hak cuti melahirkan menurut syarat dan durasi dalam rujukan KB.
+  references:
+  - ktn:CutiTahunan12HariUu62023
+  - ktn:UpahCutiMenikah
+  - ktn:UpahCutiKeluarga2Hari
+  - ktn:UpahCutiKematianSerumah
+  - ktn:UpahSakitBertahap
+  - ktn:CutiHaid
+  - ktn:KetentuanCutiMelahirkan
+  - ktn:KetentuanUpahCutiMelahirkan
+  source_citations:
+  - UU 6/2023 Pasal 79(3)
+  - UU 13/2003 Pasal 93(3)–(4), 81(1)
+  - PP 36/2021 Pasal 41(3)
+  - UU 4/2024 Pasal 4(3)a, 5(2)
+  review_status: pending_expert
+  review_note: Durasi dan upah dalam sumber harus diambil dari KB atau direview; perpanjangan KIA memiliki kondisi
+    khusus.
+- id: jamsos
+  title: Jaminan sosial
+  type: paragraph
+  template: |-
+    Perusahaan mendaftarkan Pekerja pada program BPJS Ketenagakerjaan dan BPJS Kesehatan yang berlaku, serta memotong iuran bagian Pekerja dan menyetorkannya sesuai ketentuan.
+  references:
+  - ktn:KepesertaanWajibJamsos
+  - ktn:PendaftaranPemberiKerja
+  - ktn:KewajibanDaftarPekerjaJP
+  - ktn:KepesertaanJKP
+  - ktn:JamsosIuranTanggungPemberiKerja
+  source_citations:
+  - UU 24/2011 Pasal 14–15
+  - PP 44/2015 Pasal 4
+  - PP 46/2015 Pasal 2
+  - PP 45/2015 Pasal 4
+  - PP 37/2021 Pasal 5
+  review_status: pending_expert
+  review_note: Cakupan program dan kewajiban kepesertaan perlu review sesuai pekerja; refs belum mencakup semua
+    klaim.
+- id: iuran
+  title: Iuran jaminan sosial
+  type: paragraph
+  template: |-
+    Iuran JHT, JP, JKK, JKM dan JKP mengikuti ketentuan program serta tingkat risiko dan kondisi kepesertaan yang berlaku.
+  references:
+  - ktn:KetentuanIuranJHT
+  - ktn:KetentuanIuranJP
+  - ktn:IuranJKKRekomposisiJKP
+  - ktn:IuranJKKTidakRekomposisi
+  - ktn:IuranJKMHasilRekomposisi
+  - ktn:IuranJKMTidakRekomposisi
+  source_citations:
+  - PP 46/2015 Pasal 16(1)
+  - PP 45/2015 Pasal 28(3)
+  - PP 44/2015 jo. PP 49/2023 Pasal 16A, 18A
+  - PP 37/2021 jo. PP 6/2025 Pasal 11
+  review_status: pending_expert
+  review_note: PKWT sumber menetapkan JKK 0,10%, PKWTT memberi rentang. CSV menyimpan tarif lama, rekomposisi dan
+    keringanan; jangan memilih tarif otomatis tanpa konteks. JKP rujukan versi terbaru belum dipetakan.
+- id: kompensasi
+  title: Uang kompensasi
+  type: paragraph
+  template: |-
+    Saat perjanjian berakhir, Perusahaan memberikan uang kompensasi sesuai masa kerja aktual dan ketentuan yang berlaku. Pengakhiran sebelum waktunya mengikuti ketentuan terkait.
+  references:
+  - ktn:KewajibanKompensasiPKWT
+  - ktn:KetentuanUangKompensasiPKWT
+  - ktn:BesaranUangKompensasiPKWT
+  - ktn:KompensasiPKWTPutusDini
+  source_citations:
+  - UU 6/2023 Pasal 61A(1)
+  - PP 35/2021 Pasal 15(1), 16(1), 17
+  review_status: pending_expert
+  review_note: Tidak menghitung nominal saat kontrak dibuat; formula sumber direpresentasikan di SWRL PKWT.
+- id: berakhir
+  title: Berakhirnya perjanjian
+  type: paragraph
+  template: |-
+    Perjanjian berakhir karena jangka waktu habis, pekerjaan selesai, Pekerja meninggal, putusan pengadilan atau lembaga penyelesaian perselisihan hubungan industrial, atau keadaan yang diperjanjikan. Pengalihan perusahaan dan larangan PHK mengikuti ketentuan yang berlaku.
+  references:
+  - ktn:AlasanPerjanjianKerjaBerakhir
+  - ktn:PerjanjianKerjaTidakBerakhirKarenaPengalihan
+  - ktn:HakPekerjaPadaPengalihanPerusahaanUu62023
+  - ktn:LaranganAlasanPHK
+  source_citations:
+  - UU 6/2023 Pasal 61(1)–(3), 153
+  review_status: csv_record_matched
+- id: penutup
+  title: Penutup
+  type: paragraph
+  template: |-
+    Perselisihan diselesaikan melalui perundingan bipartit, kemudian mekanisme penyelesaian perselisihan hubungan industrial di {kota_penyelesaian_sengketa}. Ketentuan yang lebih rendah dari peraturan perundang-undangan tidak berlaku. Perjanjian dibuat rangkap dua bermeterai cukup, masing-masing pihak memegang satu rangkap.
+  references:
+  - ktn:PerundinganBipartitPHK
+  - ktn:PHKMelaluiMekanismePHI
+  - ktn:KesepakatanUpahTidakBolehRendah
+  source_citations:
+  - UU 6/2023 Pasal 151(3)–(4), 88A(4)–(5)
+  review_status: pending_expert
+  review_note: Kesesuaian rujukan dengan klausul umum, bukan hanya PHK/upah, perlu review.
+- id: tanda_tangan
+  title: Tanda tangan
+  type: signature
+  template: |-
+    Perusahaan,
+
+    {nama_penandatangan}
+    {jabatan_penandatangan}
+
+    Pekerja,
+
+    {nama_pekerja}
+  references: []
+  source_citations: []
+  review_status: administrative
+review_notes:
+- Tidak menjalankan inferensi kompensasi atas masa kerja yang belum terjadi.
+- Klausul normatif yang disederhanakan adalah draft konservatif, bukan transkripsi lengkap. Review terhadap sumber
+  diperlukan sebelum release; rincian angka ada di source-detail-review.md.

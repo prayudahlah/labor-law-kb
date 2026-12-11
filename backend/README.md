@@ -46,8 +46,14 @@ curl localhost:3000/health
 - `GET /health`
 - `POST /infer`
 - `POST /ketentuan`
+- `GET /ketentuan/dokumen`
 - `POST /chat`
+- `GET /dokumen/templates`
+- `GET /dokumen/templates/{kode}`
 - `POST /dokumen`
+
+Kontrak dokumen, daftar template, validasi, dan contoh request/response ada di
+`DOKUMEN_API.md`.
 
 Contoh:
 
@@ -74,11 +80,12 @@ dan build kedua image Docker.
 ```
 src/main/java/ac/id/uns/kbr/
   KbApplication.java
-  api/          controller
+  api/          controller dan DTO
   config/       konfigurasi bertipe
-  kb/           ontology, reasoner, retrieval, perhitungan
-  chat/         router dan state sesi
-  dokumen/      template dan klausul dokumen
+  dokumen/      registry template, validasi, referensi, renderer
+  kb/           ontology, reasoner, retrieval, perhitungan, chat
+  validation/   validasi request dan kasus
+src/main/resources/dokumen/templates/   tujuh template schema v1
 ```
 
 ## Status
@@ -94,6 +101,7 @@ src/main/java/ac/id/uns/kbr/
 - [x] 30 rule SWRL kalkulasi (`ontology/core/swrl-kalkulasi.rdf`)
 - [x] Uji parity SWRL vs Java (`SwrlKalkulasiTest`)
 - [x] `/infer`, `/ketentuan`, `/chat`, `/dokumen`
+- [x] Tujuh template dokumen schema v1 dan endpoint metadata
 - [x] Full stack Docker dan nginx
 - [x] CI test dan build image
 

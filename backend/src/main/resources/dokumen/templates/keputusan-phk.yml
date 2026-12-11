@@ -1,0 +1,352 @@
+schema_version: 1
+kode: keputusan_phk
+preset: DokumenSuratPHK
+judul: Surat Keputusan Pemutusan Hubungan Kerja
+status: draft_pending_expert_review
+source:
+  url: https://docs.google.com/document/d/1oNR_T_eYMGZkWLivlqP_tk5kgWT5kFnz6K_bMShf83E/edit
+  baseline: dev@2f30159
+  selection: Versi sumber pertama; versi alternatif dipakai hanya untuk catatan layout.
+fields:
+- nama: nama_perusahaan
+  label: Nama perusahaan
+  type: text
+  source: user
+  required: true
+- nama: alamat_perusahaan
+  label: Alamat perusahaan
+  type: textarea
+  source: user
+  required: true
+- nama: kontak_perusahaan
+  label: Kontak perusahaan
+  type: text
+  source: user
+  required: false
+- nama: nama_penandatangan
+  label: Nama penandatangan
+  type: text
+  source: user
+  required: true
+- nama: jabatan_penandatangan
+  label: Jabatan penandatangan
+  type: text
+  source: user
+  required: true
+- nama: nama_pekerja
+  label: Nama pekerja
+  type: text
+  source: user
+  required: true
+- nama: jabatan_pekerja
+  label: Jabatan pekerja
+  type: text
+  source: user
+  required: true
+- nama: alamat_pekerja
+  label: Alamat pekerja
+  type: textarea
+  source: user
+  required: true
+- nama: nomor_surat
+  label: Nomor surat
+  type: text
+  source: user
+  required: true
+- nama: tempat
+  label: Kota / kabupaten
+  type: text
+  source: user
+  required: true
+- nama: tanggal_surat
+  label: Tanggal surat
+  type: date
+  source: user
+  required: true
+- nama: masa_kerja_bulan
+  label: Masa kerja aktual (bulan)
+  type: integer
+  source: user
+  required: true
+  minimum: 0
+- nama: upah_bulanan
+  label: Dasar upah bulanan untuk inferensi
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  exclusive_minimum: 0
+- nama: bentuk_hubungan_kerja
+  label: Bentuk hubungan kerja
+  type: select
+  source: user
+  required: true
+  options:
+  - PKWTT
+  - PKWT
+- nama: alasan_phk
+  label: Alasan PHK
+  type: select
+  source: user
+  required: true
+  options_source: ontology:AlasanPHK
+  review: Hanya individu alasan yang didukung calculation provider; bukan seluruh kelas AlasanPHK.
+- nama: tanggal_efektif
+  label: Tanggal efektif PHK
+  type: date
+  source: user
+  required: true
+- nama: tanggal_pemberitahuan
+  label: Tanggal pemberitahuan PHK sebelumnya
+  type: date
+  source: user
+  required: true
+- nama: uraian_dasar_final
+  label: Uraian proses penyelesaian PHK
+  type: textarea
+  source: user
+  required: true
+- nama: prosedur_terkonfirmasi
+  label: Proses penyelesaian telah dikonfirmasi oleh pihak berwenang
+  type: boolean
+  source: user
+  required: true
+  must_equal: true
+values:
+- nama: masa_kerja_tahun
+  source: derived
+  operation: years_months_display
+  input: masa_kerja_bulan
+- nama: alasan_phk_label
+  source: knowledge
+  operation: ontology_label
+  input: alasan_phk
+- nama: pasal_rujukan
+  source: knowledge
+  operation: case_references
+  path: pasal
+- nama: bulan_up
+  source: inferred
+  operation: case_result
+  path: rincian.pesangon_bulan
+- nama: bulan_upmk
+  source: inferred
+  operation: case_result
+  path: rincian.upmk_bulan
+- nama: total_bulan
+  source: inferred
+  operation: case_result
+  path: rincian.total_bulan
+- nama: nominal_total
+  source: inferred
+  operation: case_result
+  path: nominal
+  format: idr
+- nama: nominal_up
+  source: derived
+  operation: multiply
+  inputs:
+  - bulan_up
+  - upah_bulanan
+  format: idr
+- nama: nominal_upmk
+  source: derived
+  operation: multiply
+  inputs:
+  - bulan_upmk
+  - upah_bulanan
+  format: idr
+validation:
+- supported_pkwtt_case_only
+- reason_supported_by_calculation_provider
+- positive_wage_and_integral_months
+- require_consistent_inference_outputs
+- no_user_override_of_computed_values
+- effective_date_review
+- prior_notice_date_order
+- procedure_confirmation_required
+sections:
+- id: kop
+  title: Kop surat
+  type: header
+  template: |-
+    {nama_perusahaan}
+    {alamat_perusahaan}
+    {kontak_perusahaan}
+    Nomor: {nomor_surat}
+    {tempat}, {tanggal_surat}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: otoritas
+  title: Pejabat yang berwenang
+  type: paragraph
+  template: |-
+    Yang bertanda tangan di bawah ini:
+    Nama: {nama_penandatangan}
+    Jabatan: {jabatan_penandatangan}
+    Perusahaan: {nama_perusahaan}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: pembuka
+  title: Pernyataan keputusan
+  type: paragraph
+  template: |-
+    Dengan ini menyatakan telah mengambil keputusan PHK terhadap pekerja berikut.
+  references: []
+  source_citations: []
+  review_status: administrative
+  condition:
+    field: prosedur_terkonfirmasi
+    equals: true
+- id: identitas
+  title: Identitas pekerja
+  type: paragraph
+  template: |-
+    Nama: {nama_pekerja}
+    Jabatan: {jabatan_pekerja}
+    Alamat: {alamat_pekerja}
+    Masa kerja: {masa_kerja_tahun} ({masa_kerja_bulan} bulan)
+    Dasar upah bulanan: {upah_bulanan}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: dasar
+  title: Dasar PHK
+  type: paragraph
+  template: |-
+    Alasan PHK: {alasan_phk_label}.
+    Dasar hukum alasan: {pasal_rujukan}.
+  references: []
+  source_citations:
+  - PP 35/2021, pasal sesuai alasan
+  review_status: pending_expert
+  review_note: Rujukan alasan diambil dari PasalService; jangan menambahkan PP 35/2021 secara otomatis jika anotasi
+    berasal dari regulasi lain.
+- id: prosedur
+  title: Proses penyelesaian
+  type: paragraph
+  template: |-
+    Perusahaan telah menyampaikan pemberitahuan rencana PHK pada tanggal {tanggal_pemberitahuan}.
+    Uraian proses penyelesaian: {uraian_dasar_final}.
+  references:
+  - ktn:PemberitahuanPHK
+  - ktn:PelaporanPHK
+  - ktn:PenyelesaianPerselisihanPHK
+  - ktn:PerundinganBipartitPHK
+  - ktn:PHKMelaluiMekanismePHI
+  source_citations:
+  - PP 35/2021 Pasal 37–39
+  - UU 6/2023 Pasal 151(3)–(4)
+  review_status: pending_expert
+  review_note: Uraian dan konfirmasi berasal dari pengguna; bukan verifikasi hukum oleh sistem.
+- id: pesangon
+  title: Uang pesangon
+  type: paragraph
+  template: |-
+    Uang pesangon sebesar {bulan_up} bulan upah, senilai {nominal_up}.
+  references:
+  - ktn:HakAtasPesangonUPMKUPH
+  source_citations:
+  - PP 35/2021 Pasal 40(1)–(2)
+  review_status: csv_record_matched
+  condition:
+    inferred_right: Pesangon
+- id: upmk
+  title: Uang penghargaan masa kerja
+  type: paragraph
+  template: |-
+    UPMK sebesar {bulan_upmk} bulan upah, senilai {nominal_upmk}.
+  references:
+  - ktn:HakAtasPesangonUPMKUPH
+  source_citations:
+  - PP 35/2021 Pasal 40(1),(3)
+  review_status: csv_record_matched
+  condition:
+    inferred_right: UPMK
+- id: uph
+  title: Uang penggantian hak
+  type: paragraph
+  template: |-
+    UPH diberikan sesuai ketentuan yang dirujuk; nilai belum dihitung oleh sistem.
+  references:
+  - ktn:LingkupUPH
+  source_citations:
+  - PP 35/2021 Pasal 40(4)
+  review_status: csv_record_matched
+  condition:
+    inferred_right: UPH
+- id: uang_pisah
+  title: Uang pisah
+  type: paragraph
+  template: |-
+    Hak uang pisah tercatat dalam hasil pemeriksaan KB. Besaran belum dihitung oleh sistem.
+  references: []
+  source_citations: []
+  review_status: pending_expert
+  review_note: Rujukan mengikuti alasan PHK spesifik.
+  condition:
+    inferred_right: UangPisah
+- id: total
+  title: Total UP dan UPMK
+  type: paragraph
+  template: |-
+    Total UP dan UPMK: {total_bulan} bulan upah atau {nominal_total}, tidak termasuk UPH, uang pisah, dan kewajiban lain yang belum dihitung.
+  references: []
+  source_citations: []
+  review_status: administrative
+  condition:
+    all_values_present:
+    - total_bulan
+    - nominal_total
+- id: ketetapan
+  title: Ketetapan
+  type: paragraph
+  template: |-
+    Berdasarkan alasan dan proses yang telah diuraikan, perusahaan memutuskan PHK terhadap {nama_pekerja}, berlaku efektif sejak {tanggal_efektif}. Sejak tanggal tersebut hubungan kerja dinyatakan berakhir sesuai ketentuan yang berlaku.
+  references: []
+  source_citations: []
+  review_status: administrative
+  condition:
+    field: prosedur_terkonfirmasi
+    equals: true
+- id: penutup
+  title: Penutup
+  type: paragraph
+  template: |-
+    Demikian surat keputusan ini dibuat untuk diketahui dan dilaksanakan sebagaimana mestinya.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: tanda_tangan
+  title: Tanda tangan
+  type: signature
+  template: |-
+    {tempat}, {tanggal_surat}
+    Hormat kami,
+    {nama_perusahaan}
+
+    {nama_penandatangan}
+    {jabatan_penandatangan}
+  references: []
+  source_citations: []
+  review_status: administrative
+review_notes:
+- Konfirmasi tidak membuktikan legalitas keputusan.
+- Draf tidak boleh menjadi keputusan final tanpa peninjauan pihak berwenang.
+reasoning:
+  strategy: single
+  topik: PHK
+  input_mapping:
+    masaKerjaBulan: masa_kerja_bulan
+    upahBulanan: upah_bulanan
+    bentukHubunganKerja: bentuk_hubungan_kerja
+    alasanPHK: alasan_phk
+  allowed_contracts:
+  - PKWTT
+  failure_policy: unsupported or incomplete -> no completed calculation; no silent zero
+  output_rights_path: hak
+  review: PKWT termination is not validated by this template flow; fail closed until supported. Allowed reasons
+    must be verified against calculation inputs, not all AlasanPHK individuals.

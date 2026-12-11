@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.semanticweb.owlapi.model.IRI;
+import org.semanticweb.owlapi.model.OWLAnnotation;
 import org.semanticweb.owlapi.model.OWLAnnotationProperty;
 import org.semanticweb.owlapi.model.OWLClass;
 import org.semanticweb.owlapi.model.OWLEntity;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class PasalService {
+
+    private static final String DCT_SOURCE = "http://purl.org/dc/terms/source";
 
     private final OntologyService ontology;
 
@@ -36,12 +39,18 @@ public class PasalService {
             }
             case "KIA" -> entities.add(individu(session, "KetentuanUpahCutiMelahirkan"));
             case "Cuti" -> {
-                entities.add(kelas(session, "MemenuhiSyaratCutiTahunan"));
-                switch (teks(fakta, "peristiwa")) {
+                String peristiwa = teks(fakta, "peristiwa");
+                if (peristiwa.isBlank()) {
+                    entities.add(kelas(session, "MemenuhiSyaratCutiTahunan"));
+                }
+                switch (peristiwa) {
                     case "CutiHaid" ->
                         entities.add(kelas(session, "MemenuhiSyaratCutiHaid"));
                     case "CutiKeguguran" ->
                         entities.add(kelas(session, "MemenuhiSyaratCutiKeguguran"));
+                    case "" -> {
+                        // Cuti tahunan tanpa peristiwa khusus tidak memakai pasal cuti khusus.
+                    }
                     default ->
                         entities.add(kelas(session, "MemenuhiSyaratCutiKhusus"));
                 }
@@ -53,12 +62,50 @@ public class PasalService {
         OWLAnnotationProperty pasal = session.df()
                 .getOWLAnnotationProperty(IRI.create(OntologyValues.KTN + "pasal"));
         return entities.stream()
-                .flatMap(entity -> EntitySearcher.getAnnotations(entity, ontology.modul(), pasal))
-                .map(annotation -> annotation.getValue().asLiteral()
-                        .map(OWLLiteral::getLiteral).orElse(""))
-                .filter(teks -> !teks.isBlank())
+                .flatMap(entity -> {
+                    String regulasi = namaRegulasi(anotasiIri(entity, DCT_SOURCE));
+                    return EntitySearcher.getAnnotations(entity, ontology.modul(), pasal)
+                            .map(OWLAnnotation::getValue)
+                            .map(value -> value.asLiteral()
+                                    .map(OWLLiteral::getLiteral).orElse(""))
+                            .filter(teks -> !teks.isBlank())
+                            .map(teks -> lengkapi(regulasi, teks));
+                })
                 .distinct()
                 .toList();
+    }
+
+    private String anotasiIri(OWLEntity entity, String properti) {
+        OWLAnnotationProperty prop = ontology.manager().getOWLDataFactory()
+                .getOWLAnnotationProperty(IRI.create(properti));
+        return ontology.modul()
+                .flatMap(modul -> EntitySearcher.getAnnotations(entity, modul, prop))
+                .map(OWLAnnotation::getValue)
+                .flatMap(value -> value.asIRI().stream())
+                .map(IRI::toString)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static String lengkapi(String regulasi, String pasal) {
+        if (pasal.matches("^(UU|PP|PERPPU|PERPRES|PERMEN|KEPPRES|INPRES|SE|PERDA)\\s.*")) {
+            return pasal;
+        }
+        return regulasi == null || regulasi.isBlank() ? pasal : regulasi + " " + pasal;
+    }
+
+    private static String namaRegulasi(String iri) {
+        if (iri == null
+                || !iri.startsWith("https://example.org/kbr/regulasi#")) {
+            return null;
+        }
+        int hash = iri.lastIndexOf('#');
+        String fragmen = hash >= 0 ? iri.substring(hash + 1) : iri;
+        String[] bagian = fragmen.split("-");
+        if (bagian.length == 3 && bagian[1].matches("\\d+") && bagian[2].matches("\\d{4}")) {
+            return bagian[0] + " " + bagian[1] + "/" + bagian[2];
+        }
+        return fragmen.replace('-', ' ');
     }
 
     private static OWLEntity individu(CaseSession session, String nama) {

@@ -1,0 +1,419 @@
+schema_version: 1
+kode: persetujuan_cuti
+preset: DokumenSuratCuti
+judul: Surat Persetujuan Cuti
+status: draft_pending_expert_review
+source:
+  url: https://docs.google.com/document/d/1oNR_T_eYMGZkWLivlqP_tk5kgWT5kFnz6K_bMShf83E/edit
+  baseline: dev@2f30159
+  selection: Versi sumber pertama; versi alternatif dipakai hanya untuk catatan layout.
+fields:
+- nama: nama_perusahaan
+  label: Nama perusahaan
+  type: text
+  source: user
+  required: true
+- nama: alamat_perusahaan
+  label: Alamat perusahaan
+  type: textarea
+  source: user
+  required: true
+- nama: kontak_perusahaan
+  label: Kontak perusahaan
+  type: text
+  source: user
+  required: false
+- nama: nama_penandatangan
+  label: Nama penandatangan
+  type: text
+  source: user
+  required: true
+- nama: jabatan_penandatangan
+  label: Jabatan penandatangan
+  type: text
+  source: user
+  required: true
+- nama: nama_pekerja
+  label: Nama pekerja
+  type: text
+  source: user
+  required: true
+- nama: nik_pekerja
+  label: NIK pekerja
+  type: text
+  source: user
+  required: true
+- nama: jabatan_pekerja
+  label: Jabatan pekerja
+  type: text
+  source: user
+  required: true
+- nama: departemen
+  label: Departemen
+  type: text
+  source: user
+  required: false
+- nama: nomor_surat
+  label: Nomor surat
+  type: text
+  source: user
+  required: true
+- nama: tempat
+  label: Kota / kabupaten
+  type: text
+  source: user
+  required: true
+- nama: tanggal_surat
+  label: Tanggal surat
+  type: date
+  source: user
+  required: true
+- nama: masa_kerja_bulan
+  label: Masa kerja aktual (bulan)
+  type: integer
+  source: user
+  required: true
+  minimum: 0
+- nama: jenis_cuti
+  label: Jenis cuti
+  type: select
+  source: user
+  required: true
+  options:
+  - tahunan
+  - haid
+  - keguguran
+  - menikah
+  - keluarga_2_hari
+  - kematian_serumah
+  - melahirkan
+- nama: tanggal_mulai
+  label: Tanggal mulai cuti
+  type: date
+  source: user
+  required: true
+- nama: tanggal_selesai
+  label: Tanggal selesai cuti
+  type: date
+  source: user
+  required: true
+- nama: durasi_cuti
+  label: Durasi yang diajukan
+  type: decimal
+  source: user
+  required: true
+  exclusive_minimum: 0
+- nama: sisa_cuti_sebelum
+  label: Saldo cuti tahunan aktual (hari kerja)
+  type: integer
+  source: user
+  required: false
+  minimum: 0
+  required_when:
+    field: jenis_cuti
+    equals: tahunan
+- nama: perempuan
+  label: Konfirmasi fakta yang dibutuhkan untuk cuti haid/keguguran
+  type: boolean
+  source: user
+  required: false
+  required_when:
+    field: jenis_cuti
+    in:
+    - haid
+    - keguguran
+- nama: upah_bulanan_kia
+  label: Upah bulanan untuk perhitungan KIA
+  type: decimal
+  source: user
+  required: false
+  exclusive_minimum: 0
+  format: idr
+  required_when:
+    field: jenis_cuti
+    equals: melahirkan
+- nama: kondisi_khusus_kia_terkonfirmasi
+  label: Kondisi khusus untuk perpanjangan cuti telah dikonfirmasi
+  type: boolean
+  source: user
+  required: false
+- nama: tanggal_masuk_kembali
+  label: Tanggal kembali bekerja
+  type: date
+  source: user
+  required: true
+- nama: persetujuan_terkonfirmasi
+  label: Persetujuan oleh pihak berwenang telah dikonfirmasi
+  type: boolean
+  source: user
+  required: true
+  must_equal: true
+values:
+- nama: jenis_cuti_label
+  source: derived
+  operation: enum_label
+  input: jenis_cuti
+- nama: satuan_cuti
+  source: derived
+  operation: leave_unit
+  input: jenis_cuti
+- nama: hak_cuti
+  source: inferred
+  operation: case_result
+  path: hak
+- nama: durasi_hak_cuti
+  source: inferred
+  operation: case_result_by_branch
+- nama: pasal_rujukan
+  source: knowledge
+  operation: case_references
+  path: pasal
+- nama: sisa_cuti_sesudah
+  source: derived
+  operation: subtract
+  inputs:
+  - sisa_cuti_sebelum
+  - durasi_cuti
+  condition:
+    field: jenis_cuti
+    equals: tahunan
+  on_negative: error
+validation:
+- date_order
+- integer_days_when_day_unit
+- annual_balance_only_for_annual_leave
+- check_requested_duration_against_supported_entitlement
+- kia_special_condition_confirmation
+- no_calendar_day_subtraction
+- return_date_after_leave
+- approval_confirmation_required
+- insufficient_balance_blocks_approved_draft
+sections:
+- id: kop
+  title: Kop surat
+  type: header
+  template: |-
+    {nama_perusahaan}
+    {alamat_perusahaan}
+    {kontak_perusahaan}
+    Nomor: {nomor_surat}
+    {tempat}, {tanggal_surat}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: tujuan
+  title: Tujuan
+  type: paragraph
+  template: |-
+    Kepada Yth.
+    {nama_pekerja}
+    {jabatan_pekerja}
+    {nama_perusahaan}
+    Perihal: Persetujuan Permohonan Cuti
+
+    Dengan hormat, menindaklanjuti permohonan cuti yang diajukan oleh:
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: identitas
+  title: Identitas pekerja
+  type: paragraph
+  template: |-
+    Nama: {nama_pekerja}
+    NIK: {nik_pekerja}
+    Jabatan: {jabatan_pekerja}
+    Divisi/Departemen: {departemen}
+    Masa kerja: {masa_kerja_bulan} bulan
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: persetujuan
+  title: Persetujuan
+  type: paragraph
+  template: |-
+    Berdasarkan permohonan tersebut, perusahaan menyatakan menyetujui pengajuan cuti dengan rincian berikut.
+  references: []
+  source_citations: []
+  review_status: administrative
+  condition:
+    field: persetujuan_terkonfirmasi
+    equals: true
+- id: rincian
+  title: Rincian cuti
+  type: paragraph
+  template: |-
+    Jenis: {jenis_cuti_label}
+    Tanggal mulai: {tanggal_mulai}
+    Tanggal selesai: {tanggal_selesai}
+    Durasi: {durasi_cuti} {satuan_cuti}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: saldo
+  title: Saldo cuti tahunan
+  type: paragraph
+  template: |-
+    Sisa hak cuti sebelum pengajuan: {sisa_cuti_sebelum} hari kerja.
+    Sisa hak cuti setelah pengajuan: {sisa_cuti_sesudah} hari kerja.
+  references: []
+  source_citations: []
+  review_status: administrative
+  condition:
+    field: jenis_cuti
+    equals: tahunan
+- id: hak
+  title: Pemeriksaan hak cuti
+  type: assessment
+  template: |-
+    Hasil pemeriksaan KB: {hak_cuti}.
+    Durasi hasil pemeriksaan (untuk KIA: durasi input yang diperiksa): {durasi_hak_cuti} {satuan_cuti}.
+    Dasar: {pasal_rujukan}.
+  references:
+  - ktn:CutiTahunan12HariUu62023
+  - ktn:CutiHaid
+  - ktn:KetentuanCutiKeguguran
+  - ktn:UpahCutiMenikah
+  - ktn:UpahCutiKeluarga2Hari
+  - ktn:UpahCutiKematianSerumah
+  - ktn:KetentuanCutiMelahirkan
+  - ktn:KetentuanUpahCutiMelahirkan
+  source_citations:
+  - UU 6/2023 Pasal 79(3)
+  - UU 13/2003 Pasal 81, 93(4)
+  - UU 4/2024 Pasal 4(3), 5(2)
+  review_status: pending_expert
+  review_note: Referensi kandidat berdasarkan cabang; jangan tampilkan seluruh daftar sekaligus. Untuk KIA durasi
+    yang diberikan pengguna bukan durasi maksimum yang disimpulkan.
+  reference_selection: reasoning_branch_only
+- id: upah
+  title: Hak upah
+  type: paragraph
+  template: |-
+    Hak upah selama cuti mengikuti ketentuan yang sesuai dengan jenis cuti.
+  references:
+  - ktn:UpahHakIstirahatCuti
+  - ktn:UpahCutiMenikah
+  - ktn:UpahCutiKeluarga2Hari
+  - ktn:UpahCutiKematianSerumah
+  - ktn:KetentuanUpahCutiMelahirkan
+  source_citations: []
+  review_status: pending_expert
+  review_note: Jangan menyatakan seluruh jenis cuti dibayar penuh; pilih rujukan sesuai cabang.
+- id: kembali
+  title: Kembali bekerja
+  type: paragraph
+  template: |-
+    Pekerja diharapkan kembali melaksanakan tugas dan tanggung jawab pekerjaan pada tanggal {tanggal_masuk_kembali}.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: penutup
+  title: Penutup
+  type: paragraph
+  template: |-
+    Demikian surat persetujuan ini dibuat untuk diketahui dan dilaksanakan sebagaimana mestinya.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: tanda_tangan
+  title: Tanda tangan
+  type: signature
+  template: |-
+    Hormat kami,
+    {nama_perusahaan}
+
+    {nama_penandatangan}
+    {jabatan_penandatangan}
+  references: []
+  source_citations: []
+  review_status: administrative
+review_notes:
+- Persetujuan adalah fakta pihak berwenang, bukan kesimpulan reasoner.
+- Jika cabang belum didukung atau hasil tidak lengkap, hanya keluarkan preview tidak final.
+reasoning:
+  strategy: select_by_field
+  selector: jenis_cuti
+  common_input_mapping:
+    masaKerjaBulan: masa_kerja_bulan
+  branches:
+    tahunan:
+      topik: Cuti
+      constants: {}
+      required_right: CutiTahunan
+      duration_path: rincian.cuti_tahunan_hari
+      unit: hari_kerja
+      references:
+      - ktn:CutiTahunan12HariUu62023
+    haid:
+      topik: Cuti
+      constants:
+        peristiwa: CutiHaid
+      input_mapping:
+        perempuan: perempuan
+      required_right: CutiHaid
+      duration_path: rincian.cuti_haid_hari
+      unit: hari
+      references:
+      - ktn:CutiHaid
+    keguguran:
+      topik: Cuti
+      constants:
+        peristiwa: CutiKeguguran
+      input_mapping:
+        perempuan: perempuan
+      required_right: CutiKeguguran
+      duration_path: rincian.cuti_keguguran_bulan
+      unit: bulan
+      references:
+      - ktn:KetentuanCutiKeguguran
+    menikah:
+      topik: Cuti
+      constants:
+        peristiwa: UpahCutiMenikah
+      required_right: CutiKhusus
+      duration_path: rincian.hari_dibayar
+      unit: hari
+      references:
+      - ktn:UpahCutiMenikah
+    keluarga_2_hari:
+      topik: Cuti
+      constants:
+        peristiwa: UpahCutiKeluarga2Hari
+      required_right: CutiKhusus
+      duration_path: rincian.hari_dibayar
+      unit: hari
+      references:
+      - ktn:UpahCutiKeluarga2Hari
+    kematian_serumah:
+      topik: Cuti
+      constants:
+        peristiwa: UpahCutiKematianSerumah
+      required_right: CutiKhusus
+      duration_path: rincian.hari_dibayar
+      unit: hari
+      references:
+      - ktn:UpahCutiKematianSerumah
+    melahirkan:
+      topik: KIA
+      constants:
+        sedangCutiMelahirkan: true
+      input_mapping:
+        cutiMelahirkanBulan: durasi_cuti
+        upahBulanan: upah_bulanan_kia
+      required_right: CutiMelahirkan
+      duration_path: rincian.cuti_bulan
+      unit: bulan
+      review: Duration is asserted input, not inferred maximum. Do not equate with eligibility for extension.
+      required_confirmation:
+        field: kondisi_khusus_kia_terkonfirmasi
+        when:
+          field: durasi_cuti
+          gt: 3
+        review_status: pending_expert
+      references:
+      - ktn:KetentuanCutiMelahirkan
+      - ktn:KetentuanUpahCutiMelahirkan
+  failure_policy: return incomplete preview with warning; never treat absence of positive assertion as proof of
+    ineligibility
+  common_input_mapping_applies_to:
+  - Cuti

@@ -2,7 +2,9 @@ package ac.id.uns.kbr;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,7 +32,20 @@ class DokumenControllerTest {
                                   "sesi": "d1",
                                   "dokumen": "peraturan_perusahaan",
                                   "topik": ["Cuti", "Upah"],
-                                  "fakta": {"nama_perusahaan": "PT Contoh"}
+                                  "fakta": {
+                                    "nama_perusahaan": "PT Contoh",
+                                    "nama_penandatangan": "Budi Santoso",
+                                    "jabatan_penandatangan": "Direktur",
+                                    "nomor_peraturan": "001/PP/2026",
+                                    "tanggal_berlaku": "2026-12-01",
+                                    "jam_mulai": "08:00",
+                                    "jam_selesai": "17:00",
+                                    "ketentuan_hari_libur": "Hari libur resmi",
+                                    "jabatan_dikecualikan_lembur": "Manajer",
+                                    "masa_berlaku": "2 tahun",
+                                    "tempat": "Surakarta",
+                                    "tanggal_pengesahan": "2026-12-01"
+                                  }
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -38,7 +53,23 @@ class DokumenControllerTest {
                 .andExpect(jsonPath("$.judul").value("Peraturan Perusahaan"))
                 .andExpect(jsonPath("$.wajib", not(empty())))
                 .andExpect(jsonPath("$.pasal", not(empty())))
-                .andExpect(jsonPath("$.template", containsString("PT Contoh")));
+                .andExpect(jsonPath("$.template", containsString("PT Contoh")))
+                .andExpect(jsonPath("$.template", not(containsString("{"))));
+    }
+
+    @Test
+    void peraturanPerusahaanLegacyTigaField() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"dokumen":"peraturan_perusahaan","topik":["Lembur"],
+                                 "fakta":{"nama_perusahaan":"PT Contoh"}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("dokumen"))
+                .andExpect(jsonPath("$.status").value("legacy"))
+                .andExpect(jsonPath("$.template", containsString("PT Contoh")))
+                .andExpect(jsonPath("$.pasal", not(empty())));
     }
 
     @Test
@@ -50,5 +81,218 @@ class DokumenControllerTest {
                                 """))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail").exists());
+    }
+
+    @Test
+    void faktaWajibKurang() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"dokumen":"pkwt","fakta":{
+                                  "nama_perusahaan":"PT Contoh"
+                                }}
+                                """))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail[0].type").value("missing"))
+                .andExpect(jsonPath("$.detail[0].msg").value("Field required"));
+    }
+
+    @Test
+    void daftarTemplate() throws Exception {
+        mockMvc.perform(get("/dokumen/templates"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(7))
+                .andExpect(jsonPath("$[0].kode").isString())
+                .andExpect(jsonPath("$[0].preset").isString());
+    }
+
+    @Test
+    void metadataPhk() throws Exception {
+        mockMvc.perform(get("/dokumen/templates/keputusan_phk"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kode").value("keputusan_phk"))
+                .andExpect(jsonPath("$.preset").value("DokumenSuratPHK"))
+                .andExpect(jsonPath("$.fields[?(@.nama=='upah_bulanan')].wajib", hasItem(true)))
+                .andExpect(jsonPath("$.fields[?(@.nama=='alasan_phk')].pilihan", not(empty())))
+                .andExpect(jsonPath("$.reasoning.kontrakDiizinkan", hasItem("PKWTT")));
+    }
+
+    @Test
+    void phkGoldenCase() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(phkJson("120", "EfisiensiRugi", "PKWTT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nilai.bulan_up").value(4.5))
+                .andExpect(jsonPath("$.nilai.bulan_upmk").value(4.0))
+                .andExpect(jsonPath("$.nilai.total_bulan").value(8.5))
+                .andExpect(jsonPath("$.nilai.nominal_total").value(42500000.0))
+                .andExpect(jsonPath("$.template", containsString("4,5 bulan")))
+                .andExpect(jsonPath("$.template", containsString("Rp 22.500.000")))
+                .andExpect(jsonPath("$.template", containsString("Rp 42.500.000")))
+                .andExpect(jsonPath("$.inferensi.hak", hasItem("Pesangon")))
+                .andExpect(jsonPath("$.pasal", not(empty())))
+                .andExpect(jsonPath("$.pasal", hasItem("PP 35/2021 Pasal 43 ayat (1)")))
+                .andExpect(jsonPath("$.nilai.pasal_rujukan").value("PP 35/2021 Pasal 43 ayat (1)"))
+                .andExpect(jsonPath("$.referensi[0].ditemukan").value(true));
+    }
+
+    @Test
+    void tolakOverrideNilaiTurunan() throws Exception {
+        String json = phkJson("120", "EfisiensiRugi", "PKWTT")
+                .replace("\"prosedur_terkonfirmasi\":true",
+                        "\"prosedur_terkonfirmasi\":true,\"nominal_total\":1");
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail[0].msg", containsString("dihitung server")));
+    }
+
+    @Test
+    void tolakPkwttPhk() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(phkJson("120", "EfisiensiRugi", "PKWT")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail[0].msg", containsString("PKWTT")));
+    }
+
+    @Test
+    void cutiTahunanSesuaiHak() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cutiJson(12, 5, 8)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inferensi.hak", hasItem("CutiTahunan")))
+                .andExpect(jsonPath("$.nilai.hak_cuti", containsString("CutiTahunan")))
+                .andExpect(jsonPath("$.template", containsString("Cuti tahunan")));
+    }
+
+    @Test
+    void cutiTahunanBelumMemenuhiMasaKerja() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cutiJson(6, 5, 8)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inferensi.hak", not(hasItem("CutiTahunan"))))
+                .andExpect(jsonPath("$.peringatan", not(empty())))
+                .andExpect(jsonPath("$.peringatan[0]", containsString("belum terpenuhi")));
+    }
+
+    @Test
+    void semuaTemplateDapatDirender() throws Exception {
+        String[] kode = {
+            "peraturan_perusahaan", "pkwt", "pkwtt",
+            "permohonan_cuti", "persetujuan_cuti",
+            "pemberitahuan_phk", "keputusan_phk"
+        };
+        for (String item : kode) {
+            mockMvc.perform(post("/dokumen")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(contoh(item)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.template", not(containsString("{"))))
+                    .andExpect(jsonPath("$.bagian", not(empty())));
+        }
+    }
+
+    private static String contoh(String kode) {
+        return switch (kode) {
+            case "peraturan_perusahaan" -> """
+                    {"dokumen":"peraturan_perusahaan","fakta":{
+                      "nama_perusahaan":"PT Contoh","nama_penandatangan":"Budi",
+                      "jabatan_penandatangan":"Direktur","nomor_peraturan":"001/PP/2026",
+                      "tanggal_berlaku":"2026-12-01","jam_mulai":"08:00","jam_selesai":"17:00",
+                      "ketentuan_hari_libur":"Hari libur resmi","jabatan_dikecualikan_lembur":"Manajer",
+                      "masa_berlaku":"2 tahun","tempat":"Surakarta","tanggal_pengesahan":"2026-12-01"}}
+                    """;
+            case "pkwt" -> """
+                    {"dokumen":"pkwt","fakta":{
+                      "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                      "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                      "nama_pekerja":"Ani","nik_pekerja":"123","alamat_pekerja":"Jl. Pekerja",
+                      "jabatan_pekerja":"Staf","nomor_perjanjian":"001/PKWT/2026",
+                      "tanggal_perjanjian":"2026-01-02","tempat":"Surakarta",
+                      "unit_lokasi_kerja":"Kantor Pusat","uraian_pekerjaan":"Administrasi",
+                      "upah_pokok":5000000,"tunjangan_tetap":500000,"tunjangan_tidak_tetap":0,
+                      "tanggal_pembayaran_upah":25,"jam_mulai":"08:00","jam_selesai":"17:00",
+                      "kota_penyelesaian_sengketa":"Surakarta","tanggal_mulai_kontrak":"2026-01-05",
+                      "tanggal_akhir_kontrak":"2027-01-04"}}
+                    """;
+            case "pkwtt" -> """
+                    {"dokumen":"pkwtt","fakta":{
+                      "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                      "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                      "nama_pekerja":"Ani","nik_pekerja":"123","alamat_pekerja":"Jl. Pekerja",
+                      "jabatan_pekerja":"Staf","nomor_perjanjian":"001/PKWTT/2026",
+                      "tanggal_perjanjian":"2026-01-02","tempat":"Surakarta",
+                      "unit_lokasi_kerja":"Kantor Pusat","uraian_pekerjaan":"Administrasi",
+                      "upah_pokok":5000000,"tunjangan_tetap":500000,"tunjangan_tidak_tetap":0,
+                      "tanggal_pembayaran_upah":25,"jam_mulai":"08:00","jam_selesai":"17:00",
+                      "kota_penyelesaian_sengketa":"Surakarta","tanggal_mulai_kerja":"2026-01-05",
+                      "masa_percobaan_bulan":3,"usia_pensiun":58}}
+                    """;
+            case "permohonan_cuti" -> cutiJson(12, 5, 8);
+            case "persetujuan_cuti" -> persetujuanJson();
+            case "pemberitahuan_phk" -> pemberitahuanJson();
+            case "keputusan_phk" -> phkJson("120", "EfisiensiRugi", "PKWTT");
+            default -> throw new IllegalArgumentException(kode);
+        };
+    }
+
+    private static String phkJson(String masaKerja, String alasan, String kontrak) {
+        return """
+                {"dokumen":"keputusan_phk","fakta":{
+                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                  "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                  "nama_pekerja":"Ani","jabatan_pekerja":"Staf","alamat_pekerja":"Jl. Pekerja",
+                  "nomor_surat":"001/PHK/2026","tempat":"Surakarta","tanggal_surat":"2026-12-01",
+                  "masa_kerja_bulan":%s,"upah_bulanan":5000000,
+                  "bentuk_hubungan_kerja":"%s","alasan_phk":"%s",
+                  "tanggal_efektif":"2026-12-31","tanggal_pemberitahuan":"2026-12-01",
+                  "uraian_dasar_final":"Perundingan bipartit selesai",
+                  "prosedur_terkonfirmasi":true}}
+                """.formatted(masaKerja, kontrak, alasan);
+    }
+
+    private static String pemberitahuanJson() {
+        return """
+                {"dokumen":"pemberitahuan_phk","fakta":{
+                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                  "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                  "nama_pekerja":"Ani","jabatan_pekerja":"Staf","alamat_pekerja":"Jl. Pekerja",
+                  "nomor_surat":"002/PHK/2026","tempat":"Surakarta","tanggal_surat":"2026-12-01",
+                  "masa_kerja_bulan":120,"upah_bulanan":5000000,
+                  "bentuk_hubungan_kerja":"PKWTT","alasan_phk":"EfisiensiRugi",
+                  "tanggal_efektif":"2026-12-31"}}
+                """;
+    }
+
+    private static String cutiJson(int masaKerja, int durasi, int saldo) {
+        return """
+                {"dokumen":"permohonan_cuti","fakta":{
+                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                  "nama_pekerja":"Ani","nik_pekerja":"123","jabatan_pekerja":"Staf",
+                  "nomor_surat":"003/CUTI/2026","tempat":"Surakarta","tanggal_surat":"2026-12-01",
+                  "masa_kerja_bulan":%d,"jenis_cuti":"tahunan",
+                  "tanggal_mulai":"2027-01-04","tanggal_selesai":"2027-01-08",
+                  "durasi_cuti":%d,"sisa_cuti_sebelum":%d,
+                  "nama_atasan":"Sari","jabatan_atasan":"Manajer"}}
+                """.formatted(masaKerja, durasi, saldo);
+    }
+
+    private static String persetujuanJson() {
+        return """
+                {"dokumen":"persetujuan_cuti","fakta":{
+                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                  "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                  "nama_pekerja":"Ani","nik_pekerja":"123","jabatan_pekerja":"Staf",
+                  "nomor_surat":"004/CUTI/2026","tempat":"Surakarta","tanggal_surat":"2026-12-01",
+                  "masa_kerja_bulan":12,"jenis_cuti":"tahunan",
+                  "tanggal_mulai":"2027-01-04","tanggal_selesai":"2027-01-06",
+                  "durasi_cuti":3,"sisa_cuti_sebelum":8,
+                  "tanggal_masuk_kembali":"2027-01-07","persetujuan_terkonfirmasi":true}}
+                """;
     }
 }

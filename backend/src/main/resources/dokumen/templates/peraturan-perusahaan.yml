@@ -1,0 +1,222 @@
+schema_version: 1
+kode: peraturan_perusahaan
+preset: DokumenPeraturanPerusahaan
+judul: Peraturan Perusahaan
+status: draft_pending_expert_review
+source:
+  url: https://docs.google.com/document/d/1oNR_T_eYMGZkWLivlqP_tk5kgWT5kFnz6K_bMShf83E/edit
+  baseline: dev@2f30159
+  selection: Versi sumber pertama; versi alternatif dipakai hanya untuk catatan layout.
+fields:
+- nama: nama_perusahaan
+  label: Nama perusahaan
+  type: text
+  source: user
+  required: true
+- nama: nama_penandatangan
+  label: Nama penandatangan
+  type: text
+  source: user
+  required: true
+- nama: jabatan_penandatangan
+  label: Jabatan penandatangan
+  type: text
+  source: user
+  required: true
+- nama: nomor_peraturan
+  label: Nomor peraturan
+  type: text
+  source: user
+  required: true
+- nama: tanggal_berlaku
+  label: Tanggal berlaku
+  type: date
+  source: user
+  required: true
+- nama: jam_mulai
+  label: Jam mulai kerja
+  type: time
+  source: user
+  required: true
+- nama: jam_selesai
+  label: Jam selesai kerja
+  type: time
+  source: user
+  required: true
+- nama: ketentuan_hari_libur
+  label: Ketentuan hari libur
+  type: textarea
+  source: user
+  required: true
+- nama: jabatan_dikecualikan_lembur
+  label: Jabatan dikecualikan dari lembur (atau tidak ada)
+  type: textarea
+  source: user
+  required: true
+- nama: peraturan_lain
+  label: Tata tertib tambahan
+  type: textarea
+  source: user
+  required: false
+- nama: masa_berlaku
+  label: Masa berlaku peraturan
+  type: text
+  source: user
+  required: true
+- nama: tempat
+  label: Kota / kabupaten
+  type: text
+  source: user
+  required: true
+- nama: tanggal_pengesahan
+  label: Tanggal pengesahan
+  type: date
+  source: user
+  required: true
+values: []
+validation:
+- review_work_schedule
+- review_company_policy
+sections:
+- id: identitas
+  title: Identitas
+  type: paragraph
+  template: |-
+    {nama_perusahaan}
+    Nomor: {nomor_peraturan}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: ruang_lingkup
+  title: Ruang lingkup
+  type: paragraph
+  template: |-
+    Peraturan ini berlaku bagi seluruh pekerja {nama_perusahaan} sejak {tanggal_berlaku}. Ketentuan tidak boleh lebih rendah dari peraturan perundang-undangan. Perubahan diumumkan secara tertulis kepada pekerja.
+  references: []
+  source_citations: []
+  review_status: pending_expert
+  review_note: Pemetaan norma khusus PP belum ditemukan pada record yang diperiksa.
+- id: waktu_kerja
+  title: Waktu kerja
+  type: paragraph
+  template: |-
+    5 hari kerja, 8 jam sehari, 40 jam seminggu, 2 hari istirahat mingguan, pukul {jam_mulai}–{jam_selesai}, dengan istirahat antar jam kerja.
+  references:
+  - ktn:WaktuKerja5Hari
+  - ktn:IstirahatMingguan5Hari
+  - ktn:IstirahatAntarJamKerja
+  source_citations:
+  - PP 35/2021 Pasal 21–22
+  - UU 6/2023 Pasal 79(2)a
+  review_status: pending_expert
+  review_note: Sumber mengasumsikan pola lima hari kerja; bukan generator semua pola kerja.
+- id: hari_libur
+  title: Hari libur
+  type: paragraph
+  template: |-
+    Hari libur resmi: {ketentuan_hari_libur}. Bekerja pada hari libur resmi mengikuti ketentuan upah lembur.
+  references:
+  - ktn:KerjaHariLiburResmi
+  - ktn:UpahLemburHariLibur
+  source_citations:
+  - UU 13/2003 Pasal 85(2)–(3)
+  review_status: csv_record_matched
+- id: lembur
+  title: Lembur
+  type: paragraph
+  template: |-
+    Lembur hanya atas perintah tertulis Perusahaan dan persetujuan Pekerja, dengan batas waktu dan upah lembur menurut ketentuan yang berlaku. Dasar upah sejam dan pengali menurut jenis hari dan jam kerja mengikuti rujukan KB. Penyediaan makanan dan minuman mengikuti syarat ketentuan tersebut.
+  references:
+  - ktn:SyaratPerintahLembur
+  - ktn:BatasWaktuKerjaLembur
+  - ktn:UpahSejamLembur
+  - ktn:DasarPerhitunganUpahLembur
+  - ktn:KewajibanPelaksanaanLembur
+  - ktn:KetentuanMakanLembur
+  source_citations:
+  - UU 6/2023 Pasal 78(1)
+  - PP 35/2021 Pasal 26, 28, 29, 31, 32
+  review_status: pending_expert
+  review_note: Teks sumber memuat angka 4/18, 1/173 dan pengali 1,5/2/3/4. Jangan ubah menjadi rule YAML; resolve
+    parameter KB dan review kondisi hari libur serta makan/minum.
+- id: pengecualian_lembur
+  title: Pengecualian jabatan
+  type: paragraph
+  template: |-
+    Jabatan yang dikecualikan: {jabatan_dikecualikan_lembur}.
+  references:
+  - ktn:PengecualianJabatanLembur
+  source_citations:
+  - PP 35/2021 Pasal 27(5)
+  review_status: pending_expert
+  review_note: Pengguna memasukkan fakta kebijakan, bukan menentukan sendiri keabsahan pengecualian.
+- id: jamsos
+  title: Jaminan sosial
+  type: paragraph
+  template: |-
+    Perusahaan mendaftarkan Pekerja pada program BPJS Ketenagakerjaan dan BPJS Kesehatan yang berlaku, serta memotong iuran bagian Pekerja dan menyetorkannya sesuai ketentuan.
+  references:
+  - ktn:KepesertaanWajibJamsos
+  - ktn:PendaftaranPemberiKerja
+  - ktn:KewajibanDaftarPekerjaJP
+  - ktn:KepesertaanJKP
+  - ktn:JamsosIuranTanggungPemberiKerja
+  source_citations:
+  - UU 24/2011 Pasal 14–15
+  - PP 44/2015 Pasal 4
+  - PP 46/2015 Pasal 2
+  - PP 45/2015 Pasal 4
+  - PP 37/2021 Pasal 5
+  review_status: pending_expert
+  review_note: Cakupan program dan kewajiban kepesertaan perlu review sesuai pekerja; refs belum mencakup semua
+    klaim.
+- id: tata_tertib
+  title: Tata tertib
+  type: paragraph
+  template: |-
+    Pekerja wajib melaksanakan tugas dengan jujur dan tepat waktu, menaati perintah kerja yang sah, menjaga rahasia dan aset perusahaan, serta bersikap sopan tanpa diskriminasi, pelecehan atau kekerasan. Ketentuan tambahan: {peraturan_lain}.
+  references: []
+  source_citations: []
+  review_status: pending_expert
+  review_note: Kebijakan perusahaan dari sumber; bukan hasil inferensi. Review substansi.
+- id: sanksi
+  title: Sanksi disiplin
+  type: paragraph
+  template: |-
+    Pelanggaran dikenai surat peringatan secara bertahap kecuali pelanggaran bersifat mendesak. Denda hanya dikenakan atas pelanggaran yang diatur tertulis sesuai ketentuan. Pekerja diberi kesempatan membela diri sebelum sanksi dijatuhkan.
+  references:
+  - ktn:PelanggaranSP
+  - ktn:PelanggaranMendesak
+  - ktn:DendaPelanggaranPK
+  - ktn:DendaPelanggaranPekerjaUu62023
+  source_citations:
+  - PP 35/2021 Pasal 52
+  - PP 36/2021 Pasal 59(1)
+  - UU 6/2023 Pasal 88A(7)
+  review_status: pending_expert
+  review_note: Sumber menyebut tiga SP masing-masing enam bulan; review syarat dan cakupan sebelum menampilkan angka.
+- id: penutup
+  title: Penutup
+  type: paragraph
+  template: |-
+    Keluhan pekerja diselesaikan lebih dahulu secara musyawarah dengan atasan dan bagian SDM. Peraturan berlaku {masa_berlaku} sejak {tanggal_berlaku} dan diberitahukan serta dibagikan kepada pekerja.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: tanda_tangan
+  title: Tanda tangan
+  type: signature
+  template: |-
+    {tempat}, {tanggal_pengesahan}
+    {nama_perusahaan}
+
+    {nama_penandatangan}
+    {jabatan_penandatangan}
+  references: []
+  source_citations: []
+  review_status: administrative
+review_notes:
+- Struktur mengikuti Drive. YAML lama memiliki klausul tambahan Cuti/KIA, Upah, PKWT dan PHK; pertahankan file lama
+  hingga kelompok memutuskan harmonisasi.
+- Klausul normatif yang disederhanakan adalah draft konservatif, bukan transkripsi lengkap. Review terhadap sumber
+  diperlukan sebelum release; rincian angka ada di source-detail-review.md.
