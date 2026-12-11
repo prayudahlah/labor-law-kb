@@ -38,7 +38,6 @@ public class ReferensiService {
 
     private final OntologyService ontology;
     private final Map<String, OWLEntity> index = new LinkedHashMap<>();
-    private final Map<String, String> pasalKeRegulasi = new LinkedHashMap<>();
 
     public ReferensiService(OntologyService ontology) {
         this.ontology = ontology;
@@ -46,19 +45,9 @@ public class ReferensiService {
 
     @PostConstruct
     public void muat() {
-        OWLOntologyManager manager = ontology.manager();
-        OWLAnnotationProperty pasal = manager.getOWLDataFactory()
-                .getOWLAnnotationProperty(IRI.create(OntologyValues.KTN + "pasal"));
         for (OWLOntology modul : ontology.modul().toList()) {
             for (OWLEntity entity : modul.signature().toList()) {
                 index.putIfAbsent(entity.getIRI().getFragment(), entity);
-                String regulasi = namaRegulasi(anotasiIri(entity, modul, DCT_SOURCE));
-                for (OWLAnnotation annotation : EntitySearcher.getAnnotations(entity, modul, pasal).toList()) {
-                    String teks = literal(annotation.getValue());
-                    if (teks != null && !teks.isBlank()) {
-                        pasalKeRegulasi.putIfAbsent(teks, regulasi);
-                    }
-                }
             }
         }
     }
@@ -120,8 +109,9 @@ public class ReferensiService {
     }
 
     /**
-     * Menambahkan nama regulasi pada kutipan pasal yang belum memuatnya.
-     * Bila tidak ada bukti regulasi, teks asli dikembalikan apa adanya.
+     * Menambahkan nama regulasi hanya bila regulasi berasal dari entitas yang
+     * sama. Tidak ada pencocokan teks pasal global karena nomor pasal tidak
+     * unik antar peraturan.
      */
     public String lengkapiPasal(String pasal) {
         return lengkapiPasal(pasal, null);
@@ -131,13 +121,15 @@ public class ReferensiService {
         if (pasal == null || pasal.isBlank()) {
             return null;
         }
-        if (pasal.matches("^(UU|PP|PERPPU|PERPRES|PERMEN|KEPPRES|INPRES|SE|PERDA)\\s.*")) {
+        if (punyaRegulasi(pasal)) {
             return pasal;
         }
-        String sumber = regulasi == null || regulasi.isBlank()
-                ? pasalKeRegulasi.get(pasal)
-                : regulasi;
-        return sumber == null || sumber.isBlank() ? pasal : sumber + " " + pasal;
+        return regulasi == null || regulasi.isBlank() ? pasal : regulasi + " " + pasal;
+    }
+
+    public boolean punyaRegulasi(String pasal) {
+        return pasal != null
+                && pasal.matches("^(UU|PP|PERPPU|PERPRES|PERMEN|KEPPRES|INPRES|SE|PERDA)\\s.*");
     }
 
     private String anotasiTeks(OWLEntity entity, String nama) {

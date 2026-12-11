@@ -4,6 +4,8 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,12 +18,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import ac.id.uns.kbr.dokumen.ReferensiService;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 class DokumenControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ReferensiService referensi;
 
     @Test
     void peraturanPerusahaan() throws Exception {
@@ -177,7 +184,60 @@ class DokumenControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.inferensi.hak", not(hasItem("CutiTahunan"))))
                 .andExpect(jsonPath("$.peringatan", not(empty())))
-                .andExpect(jsonPath("$.peringatan[0]", containsString("belum terpenuhi")));
+                .andExpect(jsonPath("$.peringatan[0]", containsString("tidak memuat hak")))
+                .andExpect(jsonPath("$.peringatan[0]", containsString("bukan bukti ketidaklayakan")));
+    }
+
+    @Test
+    void persetujuanCutiTanpaHakTetapMenyatakanPersetujuanAdministratif() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"dokumen":"persetujuan_cuti","fakta":{
+                                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                                  "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                                  "nama_pekerja":"Ani","nik_pekerja":"123","jabatan_pekerja":"Staf",
+                                  "nomor_surat":"004/CUTI/2026","tempat":"Surakarta","tanggal_surat":"2026-12-01",
+                                  "masa_kerja_bulan":6,"jenis_cuti":"tahunan",
+                                  "tanggal_mulai":"2027-01-04","tanggal_selesai":"2027-01-06",
+                                  "durasi_cuti":3,"sisa_cuti_sebelum":8,
+                                  "tanggal_masuk_kembali":"2027-01-07","persetujuan_terkonfirmasi":true}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.template", containsString("menyetujui")))
+                .andExpect(jsonPath("$.peringatan[0]", containsString("bukan bukti ketidaklayakan")))
+                .andExpect(jsonPath("$.peringatan[0]", containsString("konfirmasi pengguna")));
+    }
+
+    @Test
+    void fallbackPasalAmbiguTidakMengarangRegulasi() {
+        assertEquals("Pasal 43 ayat (1)", referensi.lengkapiPasal("Pasal 43 ayat (1)"));
+        assertFalse(referensi.punyaRegulasi("Pasal 43 ayat (1)"));
+        assertEquals("PP 35/2021 Pasal 43 ayat (1)",
+                referensi.lengkapiPasal("Pasal 43 ayat (1)", "PP 35/2021"));
+    }
+
+    @Test
+    void cutiTahunanHanyaMembawaRujukanCutiTahunan() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cutiJson(12, 5, 8)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.referensi[*].iri",
+                        not(hasItem("ktn:KetentuanCutiMelahirkan"))))
+                .andExpect(jsonPath("$.referensi[*].iri",
+                        not(hasItem("ktn:UpahCutiMenikah"))));
+
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(persetujuanJson()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.referensi[*].iri",
+                        hasItem("ktn:UpahHakIstirahatCuti")))
+                .andExpect(jsonPath("$.referensi[*].iri",
+                        not(hasItem("ktn:UpahCutiMenikah"))))
+                .andExpect(jsonPath("$.referensi[*].iri",
+                        not(hasItem("ktn:KetentuanUpahCutiMelahirkan"))));
     }
 
     @Test

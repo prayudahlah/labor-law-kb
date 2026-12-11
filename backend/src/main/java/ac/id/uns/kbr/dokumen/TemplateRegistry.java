@@ -206,12 +206,24 @@ public class TemplateRegistry {
                     gagal(berkas, "referensi harus berawalan ktn:: " + ref);
                 }
             }
+            Map<String, List<String>> referensiCabang = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> entry
+                    : map(data.get("references_by_branch")).entrySet()) {
+                List<String> daftar = teksList(entry.getValue());
+                for (String ref : daftar) {
+                    if (!ref.startsWith("ktn:")) {
+                        gagal(berkas, "referensi cabang harus berawalan ktn:: " + ref);
+                    }
+                }
+                referensiCabang.put(entry.getKey(), daftar);
+            }
             BagianSpec spec = new BagianSpec(
                     teks(data.get("id")),
                     teks(data.get("title")),
                     teks(data.get("type")).isBlank() ? "paragraph" : teks(data.get("type")),
                     teks(data.get("template")),
                     referensi,
+                    referensiCabang,
                     teksList(data.get("source_citations")),
                     teks(data.get("review_status")),
                     map(data.get("condition")),

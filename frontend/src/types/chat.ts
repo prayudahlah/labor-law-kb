@@ -24,7 +24,9 @@ export type Recent = {
   /** Entri mode dokumen: jenis dokumen yang dikerjakan. */
   dokumenId?: string;
   /** Entri mode dokumen: isian yang dipakai draf (nama perusahaan, dsb.). */
-  fakta?: Record<string, string>;
+  fakta?: Record<string, unknown>;
+  /** Entri mode dokumen: kode template schema v1 yang dipakai. */
+  templateKode?: string;
   /** Entri mode dokumen: pasal yang ditandai saat entri disimpan. */
   pasal?: string[];
   /** Entri mode dokumen: teks draf yang ditulis user (editor). */

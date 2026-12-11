@@ -296,6 +296,21 @@ sections:
   - ktn:UpahCutiKeluarga2Hari
   - ktn:UpahCutiKematianSerumah
   - ktn:KetentuanUpahCutiMelahirkan
+  references_by_branch:
+    tahunan:
+    - ktn:UpahHakIstirahatCuti
+    haid:
+    - ktn:UpahHakIstirahatCuti
+    keguguran:
+    - ktn:UpahHakIstirahatCuti
+    menikah:
+    - ktn:UpahCutiMenikah
+    keluarga_2_hari:
+    - ktn:UpahCutiKeluarga2Hari
+    kematian_serumah:
+    - ktn:UpahCutiKematianSerumah
+    melahirkan:
+    - ktn:KetentuanUpahCutiMelahirkan
   source_citations: []
   review_status: pending_expert
   review_note: Jangan menyatakan seluruh jenis cuti dibayar penuh; pilih rujukan sesuai cabang.

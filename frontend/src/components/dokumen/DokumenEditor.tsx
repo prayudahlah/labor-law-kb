@@ -2,11 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { kunciButir, useChecklist } from '../../hooks/useChecklist';
 import { cx } from '../../lib/cx';
-import { bisaDraf, formatTanggalPanjang, judulDokumen, namaBerkas } from '../../lib/dokumen';
+import { namaBerkas, templateUntukPreset } from '../../lib/dokumen';
 import { susunRingkasan } from '../../lib/ringkasan';
 import { labelManusia } from '../../lib/text';
-import type { ButirKetentuan, DokumenPreset } from '../../types/api';
+import type {
+  ButirKetentuan,
+  DokumenPreset,
+  DokumenResponse,
+  DokumenTemplateDetail,
+  DokumenTemplateRingkas,
+} from '../../types/api';
 import { IconCopy, IconDownload } from '../common/icons';
+import DokumenFaktaForm from './DokumenFaktaForm';
+import DokumenHasilInfo from './DokumenHasilInfo';
 import DokumenKetentuanList from './DokumenKetentuanList';
 
 type Props = {
@@ -14,13 +22,26 @@ type Props = {
   butir: ButirKetentuan[];
   loadingButir: boolean;
   butirError?: string | null;
-  fakta: Record<string, string>;
-  onUbahFakta: (nama: string, nilai: string) => void;
+  templates: DokumenTemplateRingkas[];
+  loadingTemplates: boolean;
+  templatesError?: string | null;
+  templateKode: string | null;
+  templateDetail: DokumenTemplateDetail | null;
+  loadingDetail: boolean;
+  detailError?: string | null;
+  onPilihTemplate: (kode: string) => void;
+  onUlangDetail: () => void;
+  fakta: Record<string, unknown>;
+  onUbahFakta: (nama: string, nilai: unknown) => void;
+  draf: DokumenResponse | null;
   drafTeks: string;
   onUbahDrafTeks: (nilai: string) => void;
+  loadingDraf: boolean;
+  drafError?: string | null;
+  onSusun: () => void;
   judul: string;
   onUbahJudul: (nilai: string) => void;
-  /** Header (judul + jenis dokumen) aktif — hanya untuk dokumen non-PP. */
+  /** Header (judul + jenis dokumen) aktif — hanya untuk dokumen manual. */
   headerAktif: boolean;
   onUbahHeader: (nilai: boolean) => void;
   sesiChecklist: string | null;
@@ -29,39 +50,56 @@ type Props = {
   onKembali: () => void;
   /** Cuplikan entri tersimpan untuk menghitung status "ada perubahan". */
   entriTersimpan?: {
-    fakta: Record<string, string>;
+    fakta: Record<string, unknown>;
     drafTeks: string;
     pasal?: string[];
     judul?: string;
     header?: boolean;
+    templateKode?: string;
   } | null;
 };
 
-const kunciFakta = (fakta: Record<string, string>): string =>
+const kunciFakta = (fakta: Record<string, unknown>): string =>
   JSON.stringify(
     Object.entries(fakta)
-      .filter(([, nilai]) => nilai.trim().length > 0)
-      .sort(),
+      .filter(([, nilai]) => {
+        if (nilai === null || nilai === undefined) return false;
+        if (typeof nilai === 'string') return nilai.trim().length > 0;
+        return true;
+      })
+      .sort(([a], [b]) => a.localeCompare(b)),
   );
 
 const kunciPasal = (pasal: Iterable<string>): string => [...pasal].sort().join('\n');
 
 /**
- * Workspace dokumen: rujukan pasal + checklist di kiri, draf/notes di kanan.
+ * Workspace dokumen: rujukan pasal + checklist di kiri, form dan draf di kanan.
  *
- * - Peraturan Perusahaan: field nama PT/nomor/tanggal + draf bertemplat.
- * - Dokumen lain: field judul + notes bebas; ringkasan pasal bisa dibuat
- *   dari pasal yang dicentang lalu diedit sebagai notes.
+ * Dokumen dengan template schema v1 memakai form dinamis dari metadata dan
+ * draf penuh dari backend. Dokumen lain tetap memakai editor manual.
  */
 export default function DokumenEditor({
   preset,
   butir,
   loadingButir,
   butirError,
+  templates,
+  loadingTemplates,
+  templatesError,
+  templateKode,
+  templateDetail,
+  loadingDetail,
+  detailError,
+  onPilihTemplate,
+  onUlangDetail,
   fakta,
   onUbahFakta,
+  draf,
   drafTeks,
   onUbahDrafTeks,
+  loadingDraf,
+  drafError,
+  onSusun,
   judul,
   onUbahJudul,
   headerAktif,
@@ -72,15 +110,18 @@ export default function DokumenEditor({
   onKembali,
   entriTersimpan,
 }: Props) {
-  const template = bisaDraf(preset);
-  const nama = (fakta.nama_perusahaan ?? '').trim();
-  const nomor = (fakta.nomor_peraturan ?? '').trim();
-  const tanggal = (fakta.tanggal_berlaku ?? '').trim();
+  const variants = templateUntukPreset(preset, templates);
+  const templateAktif =
+    variants.find((item) => item.kode === templateKode) ??
+    (variants.length === 1 ? variants[0] : null);
+  const adaTemplate = variants.length > 0 || Boolean(templateKode);
 
-  const judulEfektif = template
-    ? judulDokumen(preset.nama, nama)
+  const nama = String(fakta.nama_perusahaan ?? '').trim();
+  const judulTemplate =
+    draf?.judul || templateDetail?.judul || templateAktif?.judul || preset.nama;
+  const judulEfektif = adaTemplate
+    ? judulTemplate
     : judul.trim() || preset.nama;
-  const tanggalTampil = formatTanggalPanjang(tanggal);
 
   const checklist = useChecklist(sesiChecklist, awalChecklist);
   const terpilih = useMemo(
@@ -88,12 +129,10 @@ export default function DokumenEditor({
     [butir, checklist.ditandai],
   );
 
-  const [errorNama, setErrorNama] = useState(false);
+  const [errorDraf, setErrorDraf] = useState(false);
   const [errorJudul, setErrorJudul] = useState(false);
   const [goyang, setGoyang] = useState(0);
-  const inputNama = useRef<HTMLInputElement>(null);
   const inputJudul = useRef<HTMLInputElement>(null);
-
   const [status, setStatus] = useState<'idle' | 'tersalin' | 'gagal'>('idle');
 
   useEffect(() => {
@@ -106,10 +145,11 @@ export default function DokumenEditor({
     if (entriTersimpan) {
       const pasalSama =
         kunciPasal(checklist.ditandai) === kunciPasal(entriTersimpan.pasal ?? []);
-      if (template) {
+      if (adaTemplate) {
         return (
           kunciFakta(fakta) !== kunciFakta(entriTersimpan.fakta) ||
           drafTeks !== entriTersimpan.drafTeks ||
+          (templateKode ?? '') !== (entriTersimpan.templateKode ?? '') ||
           !pasalSama
         );
       }
@@ -121,10 +161,11 @@ export default function DokumenEditor({
       );
     }
 
+    if (adaTemplate) {
+      return drafTeks.trim().length > 0 || Object.keys(fakta).length > 0;
+    }
     const adaIsi = drafTeks.trim().length > 0 || checklist.ditandai.size > 0;
-    return template
-      ? adaIsi || [nama, nomor, tanggal].some((nilai) => nilai.length > 0)
-      : adaIsi || judul.trim().length > 0;
+    return adaIsi || judul.trim().length > 0;
   }, [
     checklist.ditandai,
     drafTeks,
@@ -132,18 +173,13 @@ export default function DokumenEditor({
     fakta,
     headerAktif,
     judul,
-    nama,
-    nomor,
-    tanggal,
-    template,
+    adaTemplate,
+    templateKode,
   ]);
 
   const teksDokumen = () => {
     const badan = drafTeks.trim();
-    if (template) {
-      const kepala = `# ${judulEfektif}\nNomor: ${nomor || '-'} — Tanggal berlaku: ${tanggalTampil}`;
-      return badan ? `${kepala}\n\n${badan}` : kepala;
-    }
+    if (adaTemplate) return badan;
     if (!headerAktif) return badan;
     if (badan.startsWith('#')) return badan;
     const kepala = `# ${judulEfektif}\nJenis dokumen: ${preset.nama}`;
@@ -151,13 +187,16 @@ export default function DokumenEditor({
   };
 
   const simpan = () => {
-    if (template && !nama) {
-      setErrorNama(true);
-      setGoyang((nilai) => nilai + 1);
-      inputNama.current?.focus();
+    if (adaTemplate) {
+      if (!drafTeks.trim()) {
+        setErrorDraf(true);
+        return;
+      }
+      setErrorDraf(false);
+      onSimpan([...checklist.ditandai]);
       return;
     }
-    if (!template && !judul.trim()) {
+    if (!judul.trim()) {
       setErrorJudul(true);
       setGoyang((nilai) => nilai + 1);
       inputJudul.current?.focus();
@@ -166,18 +205,37 @@ export default function DokumenEditor({
     onSimpan([...checklist.ditandai]);
   };
 
+  const susun = () => {
+    if (
+      drafTeks.trim() &&
+      !window.confirm('Susun ulang akan menimpa draf yang sedang diedit. Lanjutkan?')
+    ) {
+      return;
+    }
+    setErrorDraf(false);
+    onSusun();
+  };
+
+  const gantiVariant = (kode: string) => {
+    if (kode === templateKode) return;
+    if (
+      drafTeks.trim() &&
+      !window.confirm('Ganti varian akan mengosongkan draf saat ini. Lanjutkan?')
+    ) {
+      return;
+    }
+    onPilihTemplate(kode);
+  };
+
   const sisipkan = () => {
     if (terpilih.length === 0) return;
 
-    if (template) {
-      // Hanya pasal yang belum ada di draf — supaya klik berulang tidak
-      // menduplikasi baris, dan blok baru berisi "sisipan yang lain" saja.
+    if (adaTemplate) {
       const baru = terpilih
         .map((item) => `- ${item.pasal} — ${labelManusia(item.jenis)}`)
         .filter((baris) => !drafTeks.includes(baris));
       if (baru.length === 0) return;
       const bagian = `[Dasar Hukum]\n${baru.join('\n')}`;
-      // Tempel langsung di baris berikutnya — tanpa baris kosong tambahan.
       const isi = drafTeks.replace(/\s+$/, '');
       onUbahDrafTeks(isi ? `${isi}\n${bagian}` : bagian);
       return;
@@ -188,7 +246,6 @@ export default function DokumenEditor({
       preset.nama,
       butir,
       checklist.ditandai,
-      // Header aktif sudah menampilkan judul + jenis, jadi info tidak diulang.
       !headerAktif,
     );
     const badan = ringkas.replace(/^# .+\n+/, '');
@@ -202,6 +259,7 @@ export default function DokumenEditor({
   };
 
   const salin = async () => {
+    if (adaTemplate && !drafTeks.trim()) return;
     try {
       await navigator.clipboard.writeText(teksDokumen());
       setStatus('tersalin');
@@ -212,11 +270,12 @@ export default function DokumenEditor({
   };
 
   const unduh = () => {
+    if (adaTemplate && !drafTeks.trim()) return;
     const blob = new Blob([teksDokumen()], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const tautan = document.createElement('a');
     tautan.href = url;
-    tautan.download = namaBerkas(preset.nama, template ? nama : judul.trim());
+    tautan.download = namaBerkas(judulEfektif, nama);
     document.body.appendChild(tautan);
     tautan.click();
     tautan.remove();
@@ -230,13 +289,38 @@ export default function DokumenEditor({
       goyang > 0 && salah && 'goyang',
     );
 
-  const labelAksi = template ? 'Sisipkan pasal terpilih' : 'Buat ringkasan dari pasal terpilih';
+  const labelAksi = adaTemplate
+    ? 'Sisipkan pasal terpilih'
+    : 'Buat ringkasan dari pasal terpilih';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mx-auto flex w-full min-h-0 max-w-6xl flex-1 flex-col gap-2 px-6 py-3">
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <h1 className="text-[15px] font-semibold text-ink">{preset.nama}</h1>
+          {adaTemplate && variants.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1">
+              {variants.map((variant) => {
+                const aktif = variant.kode === templateKode;
+                return (
+                  <button
+                    key={variant.kode}
+                    type="button"
+                    onClick={() => gantiVariant(variant.kode)}
+                    aria-pressed={aktif}
+                    className={cx(
+                      'rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium transition',
+                      aktif
+                        ? 'border-navy bg-navy text-ink-inverse'
+                        : 'border-line bg-surface text-ink-muted hover:border-navy-soft hover:bg-navy-soft',
+                    )}
+                  >
+                    {variant.judul}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <button
             type="button"
             onClick={onKembali}
@@ -294,7 +378,8 @@ export default function DokumenEditor({
                 <button
                   type="button"
                   onClick={salin}
-                  className="flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-navy-soft hover:bg-navy-soft"
+                  disabled={adaTemplate && !drafTeks.trim()}
+                  className="flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-navy-soft hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <IconCopy className="h-3 w-3" />
                   {status === 'tersalin' ? 'Tersalin' : status === 'gagal' ? 'Gagal' : 'Salin'}
@@ -302,7 +387,8 @@ export default function DokumenEditor({
                 <button
                   type="button"
                   onClick={unduh}
-                  className="flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-navy-soft hover:bg-navy-soft"
+                  disabled={adaTemplate && !drafTeks.trim()}
+                  className="flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-navy-soft hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <IconDownload className="h-3 w-3" />
                   Unduh
@@ -310,144 +396,153 @@ export default function DokumenEditor({
               </div>
             </header>
 
-            <div className="shrink-0 space-y-1.5 border-b border-line px-3 py-2">
-              {template ? (
-                <>
-                  <label className="flex flex-col gap-0.5">
-                    <span className="text-[10px] text-ink-muted">
-                      Nama perusahaan <span className="text-danger">*</span>
-                    </span>
-                    <input
-                      ref={inputNama}
-                      value={fakta.nama_perusahaan ?? ''}
-                      onChange={(event) => {
-                        onUbahFakta('nama_perusahaan', event.target.value);
-                        if (event.target.value.trim().length > 0) setErrorNama(false);
-                      }}
-                      placeholder="PT Jaya"
-                      aria-invalid={errorNama}
-                      style={
-                        errorNama
-                          ? {
-                              borderColor: 'var(--c-danger)',
-                              backgroundColor: 'var(--c-danger-soft)',
-                            }
-                          : undefined
-                      }
-                      className={kelasInput(errorNama)}
-                    />
-                  </label>
-                  <div className="flex gap-2">
-                    <label className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-[10px] text-ink-muted">Nomor</span>
-                      <input
-                        value={fakta.nomor_peraturan ?? ''}
-                        onChange={(event) => onUbahFakta('nomor_peraturan', event.target.value)}
-                        placeholder="01/PP/2026"
-                        className={kelasInput(false)}
-                      />
-                    </label>
-                    <label className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-[10px] text-ink-muted">Tanggal</span>
-                      <input
-                        type="date"
-                        value={fakta.tanggal_berlaku ?? ''}
-                        onChange={(event) => onUbahFakta('tanggal_berlaku', event.target.value)}
-                        className={kelasInput(false)}
-                      />
-                    </label>
+            {loadingTemplates && templates.length === 0 ? (
+              <div className="px-3 py-2 text-[11.5px] text-ink-muted">
+                Memuat daftar template…
+              </div>
+            ) : templatesError && templates.length === 0 && !templateKode ? (
+              <div className="px-3 py-2 text-[11.5px] text-danger">
+                {templatesError}
+              </div>
+            ) : adaTemplate ? (
+              <>
+                {!templateKode ? (
+                  <div className="px-3 py-2 text-[11.5px] text-ink-muted">
+                    Pilih varian dokumen di atas.
                   </div>
-                  {errorNama && (
-                    <p className="text-[10.5px] text-danger">
-                      Nama perusahaan wajib diisi sebelum menyimpan.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] text-ink-muted">
-                    Judul dokumen <span className="text-danger">*</span>
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <input
-                      ref={inputJudul}
-                      value={judul}
-                      onChange={(event) => {
-                        onUbahJudul(event.target.value);
-                        if (event.target.value.trim().length > 0) setErrorJudul(false);
-                      }}
-                      placeholder="Surat Pemberitahuan PHK — Budi"
-                      aria-label="Judul dokumen"
-                      aria-invalid={errorJudul}
-                      style={
-                        errorJudul
-                          ? {
-                              borderColor: 'var(--c-danger)',
-                              backgroundColor: 'var(--c-danger-soft)',
-                            }
-                          : undefined
-                      }
-                      className={kelasInput(errorJudul)}
-                    />
+                ) : loadingDetail ? (
+                  <div className="px-3 py-2 text-[11.5px] text-ink-muted">
+                    Memuat form dokumen…
+                  </div>
+                ) : detailError ? (
+                  <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-[11.5px] text-danger">
+                    <span>{detailError}</span>
                     <button
                       type="button"
-                      onClick={() => onUbahHeader(!headerAktif)}
-                      aria-pressed={headerAktif}
-                      title={
-                        headerAktif
-                          ? 'Sembunyikan judul dan jenis dokumen dari draf'
-                          : 'Tampilkan judul dan jenis dokumen di atas draf'
-                      }
-                      className={cx(
-                        'h-6 shrink-0 rounded-md border px-2 text-[10.5px] font-medium transition',
-                        headerAktif
-                          ? 'border-navy-soft bg-navy-soft text-navy hover:border-navy'
-                          : 'border-line-strong bg-surface text-ink-muted hover:border-navy-soft hover:text-ink',
-                      )}
+                      onClick={onUlangDetail}
+                      className="rounded-lg border border-danger/40 bg-surface px-2 py-0.5 text-[10.5px] font-medium text-danger"
                     >
-                      {headerAktif ? 'Sembunyikan Header' : 'Aktifkan Header'}
+                      Coba lagi
                     </button>
                   </div>
-                  {errorJudul && (
-                    <span className="text-[10.5px] text-danger">
-                      Judul dokumen wajib diisi sebelum menyimpan.
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+                ) : templateDetail ? (
+                  <DokumenFaktaForm
+                    fields={templateDetail.fields}
+                    fakta={fakta}
+                    onUbah={onUbahFakta}
+                    onSusun={susun}
+                    loading={loadingDraf}
+                    error={drafError}
+                    adaDraf={Boolean(drafTeks.trim())}
+                  />
+                ) : null}
 
-            <div className="flex min-h-0 flex-1 flex-col overflow-auto">
-              {(template || headerAktif) && (
-                <>
-                  <div className="shrink-0 px-5 pt-3.5 text-center">
-                    <h3 className="text-[14px] font-bold leading-snug text-ink">
-                      {judulEfektif}
-                    </h3>
-                    <p className="mt-0.5 text-[10.5px] text-ink-muted">
-                      {template
-                        ? `Nomor: ${nomor || '-'} — Tanggal berlaku: ${tanggalTampil}`
-                        : `Jenis dokumen: ${preset.nama}`}
-                    </p>
-                  </div>
-                  <div className="mx-5 mt-2 h-px shrink-0 bg-line-strong" />
-                </>
-              )}
-              <textarea
-                value={drafTeks}
-                onChange={(event) => onUbahDrafTeks(event.target.value)}
-                placeholder={
-                  template
-                    ? 'Tulis draf di sini…'
-                    : 'Tulis catatan atau ringkasan di sini…'
-                }
-                spellCheck={false}
-                className={cx(
-                  'min-h-[120px] w-full flex-1 resize-none bg-transparent px-5 py-2.5 text-[12px] leading-7 text-ink outline-none placeholder:text-line-strong',
-                  !template && !headerAktif && 'pt-4',
+                {draf && templateDetail && (
+                  <DokumenHasilInfo
+                    draf={draf}
+                    fields={templateDetail.fields}
+                    diedit={drafTeks !== draf.template}
+                  />
                 )}
-              />
-            </div>
+
+                {errorDraf && (
+                  <p className="shrink-0 border-b border-line px-3 py-1.5 text-[10.5px] text-danger">
+                    Susun draf terlebih dahulu sebelum menyimpan.
+                  </p>
+                )}
+
+                <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+                  <textarea
+                    value={drafTeks}
+                    onChange={(event) => onUbahDrafTeks(event.target.value)}
+                    placeholder="Isi data dokumen lalu tekan Susun draf."
+                    spellCheck={false}
+                    className="min-h-[160px] w-full flex-1 resize-none bg-transparent px-5 py-3 text-[12px] leading-7 text-ink outline-none placeholder:text-line-strong"
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="shrink-0 space-y-1.5 border-b border-line px-3 py-2">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[10px] text-ink-muted">
+                      Judul dokumen <span className="text-danger">*</span>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={inputJudul}
+                        value={judul}
+                        onChange={(event) => {
+                          onUbahJudul(event.target.value);
+                          if (event.target.value.trim().length > 0) setErrorJudul(false);
+                        }}
+                        placeholder="Surat Pemberitahuan PHK — Budi"
+                        aria-label="Judul dokumen"
+                        aria-invalid={errorJudul}
+                        style={
+                          errorJudul
+                            ? {
+                                borderColor: 'var(--c-danger)',
+                                backgroundColor: 'var(--c-danger-soft)',
+                              }
+                            : undefined
+                        }
+                        className={kelasInput(errorJudul)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onUbahHeader(!headerAktif)}
+                        aria-pressed={headerAktif}
+                        title={
+                          headerAktif
+                            ? 'Sembunyikan judul dan jenis dokumen dari draf'
+                            : 'Tampilkan judul dan jenis dokumen di atas draf'
+                        }
+                        className={cx(
+                          'h-6 shrink-0 rounded-md border px-2 text-[10.5px] font-medium transition',
+                          headerAktif
+                            ? 'border-navy-soft bg-navy-soft text-navy hover:border-navy'
+                            : 'border-line-strong bg-surface text-ink-muted hover:border-navy-soft hover:text-ink',
+                        )}
+                      >
+                        {headerAktif ? 'Sembunyikan Header' : 'Aktifkan Header'}
+                      </button>
+                    </div>
+                    {errorJudul && (
+                      <span className="text-[10.5px] text-danger">
+                        Judul dokumen wajib diisi sebelum menyimpan.
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+                  {headerAktif && (
+                    <>
+                      <div className="shrink-0 px-5 pt-3.5 text-center">
+                        <h3 className="text-[14px] font-bold leading-snug text-ink">
+                          {judulEfektif}
+                        </h3>
+                        <p className="mt-0.5 text-[10.5px] text-ink-muted">
+                          Jenis dokumen: {preset.nama}
+                        </p>
+                      </div>
+                      <div className="mx-5 mt-2 h-px shrink-0 bg-line-strong" />
+                    </>
+                  )}
+                  <textarea
+                    value={drafTeks}
+                    onChange={(event) => onUbahDrafTeks(event.target.value)}
+                    placeholder="Tulis catatan atau ringkasan di sini…"
+                    spellCheck={false}
+                    className={cx(
+                      'min-h-[120px] w-full flex-1 resize-none bg-transparent px-5 py-2.5 text-[12px] leading-7 text-ink outline-none placeholder:text-line-strong',
+                      !headerAktif && 'pt-4',
+                    )}
+                  />
+                </div>
+              </>
+            )}
           </section>
         </div>
       </div>

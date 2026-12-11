@@ -168,12 +168,16 @@ Nilai yang berasal dari inferensi tidak pernah diterima dari `fakta`. Aritmetika
 
 Hak yang ditampilkan pada bagian cuti dibatasi ke hak cabang yang dipilih, misalnya `CutiTahunan` untuk cuti tahunan atau `CutiMelahirkan` untuk cuti melahirkan. Hasil inferensi mentah tetap tersedia di `inferensi.hak`.
 
+Bila hak cabang tidak ditemukan, peringatan menyatakan bahwa hasil KB tidak memuat hak tersebut dan bahwa absennya bukan bukti ketidaklayakan. Untuk `persetujuan_cuti`, persetujuan administratif berasal dari konfirmasi pengguna dan tidak digantikan oleh hasil KB. Untuk `permohonan_cuti`, draf tetap berupa permohonan, bukan persetujuan.
+
 ## Referensi
 
 - Semua `references` template memakai awalan `ktn:` dan diresolusi ke entitas di ontology.
 - `pasal` diambil dari anotasi `ktn:pasal`.
-- Nama regulasi diambil dari `dct:source` entitas, bukan dari pencocokan teks pasal global.
+- Nama regulasi diambil dari `dct:source` entitas yang sama. Tidak ada pencocokan teks pasal global karena nomor pasal tidak unik antar peraturan.
+- Bila regulasi tidak dapat dipastikan, teks pasal asli dipertahankan dan backend menambahkan peringatan bahwa sumber regulasi tidak dapat dipastikan.
 - Referensi yang tidak ditemukan ditandai `ditemukan=false` dan ditambahkan ke `peringatan`. Tidak ada referensi karangan.
+- `references_by_branch` pada bagian template memilih rujukan sesuai `jenis_cuti`, misalnya rujukan upah menikah tidak dipakai untuk cuti tahunan.
 - `source_citations` pada template adalah metadata review, bukan dasar runtime.
 
 ## Perbedaan dari WP-01B
@@ -229,8 +233,8 @@ mvn test -Dtest=DokumenControllerTest,DokumenSwrlModeTest
 
 Pada 12 Desember 2026:
 
-- `mvn test`: 147 tes, 0 gagal, 0 error, 0 skip.
-- `DokumenControllerTest`: 12 tes, termasuk tujuh template, jalur legacy peraturan perusahaan, PHK golden case, cuti eligible dan belum eligible, override nilai turunan, dan referensi KB.
+- `mvn test`: 150 tes, 0 gagal, 0 error, 0 skip.
+- `DokumenControllerTest`: 15 tes, termasuk tujuh template, jalur legacy peraturan perusahaan, PHK golden case, cuti eligible dan belum eligible, override nilai turunan, referensi KB, peringatan persetujuan administratif, fallback pasal ambigu, dan pemilihan rujukan per cabang cuti.
 - `DokumenSwrlModeTest`: 1 tes PHK golden case dengan `kb.calculation.mode=swrl`, nilai `4.5 + 4 = 8.5` bulan dan `Rp 42.500.000`.
 - Uji manual `POST /dokumen` untuk `keputusan_phk`, `pemberitahuan_phk`, `permohonan_cuti`, `persetujuan_cuti`, `pkwt`, dan `pkwtt` menghasilkan draf tanpa placeholder kurawal.
 - Uji manual mode SWRL pada port terpisah menghasilkan nilai PHK yang sama.

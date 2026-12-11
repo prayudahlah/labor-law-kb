@@ -11,7 +11,7 @@ import { useChat } from './hooks/useChat';
 import { useDokumen } from './hooks/useDokumen';
 import { useHealth } from './hooks/useHealth';
 import { useRecents } from './hooks/useRecents';
-import { badanDrafLama, bisaDraf, judulDokumen, kodeDokumen } from './lib/dokumen';
+import { badanDrafLama, judulDokumen, templateDariKode } from './lib/dokumen';
 import { potong } from './lib/text';
 import type { Mode } from './types/app';
 import type { DokumenResponse } from './types/api';
@@ -36,7 +36,8 @@ export default function App() {
     ? `${dokumen.sesiKerja}:${dokumen.preset.id}`
     : null;
   const idDokumenSesi = dokumen.preset
-    ? activeDokId ?? `dok-${dokumen.preset.id}-${dokumen.sesiKerja}`
+    ? activeDokId ??
+      `dok-${dokumen.preset.id}-${dokumen.templateKode ?? 'manual'}-${dokumen.sesiKerja}`
     : null;
   const entriDokumen = idDokumenSesi
     ? recents.items.find((item) => item.id === idDokumenSesi)
@@ -47,12 +48,16 @@ export default function App() {
         pasal: entriDokumen.pasal ?? [],
         fakta: entriDokumen.fakta ?? {},
         header: entriDokumen.header ?? false,
+        templateKode: entriDokumen.templateKode,
         drafTeks:
           entriDokumen.drafTeks ??
           entriDokumen.ringkasan ??
           (() => {
             const draf = entriDokumen.messages.find((pesan) => pesan.draf)?.draf;
-            return draf ? badanDrafLama(draf.template) : '';
+            if (!draf) return '';
+            return entriDokumen.templateKode
+              ? draf.template
+              : badanDrafLama(draf.template);
           })(),
       }
     : null;
@@ -79,6 +84,8 @@ export default function App() {
         dokumen.sesiBaru();
         dokumen.pilih(preset);
         const draf = item.messages.find((pesan) => pesan.draf)?.draf;
+        const kodeTemplate = item.templateKode ?? draf?.dokumen;
+        if (kodeTemplate) dokumen.pilihTemplate(kodeTemplate);
         if (draf) dokumen.muatDraf(draf);
         if (item.fakta) dokumen.muatFakta(item.fakta);
         dokumen.muatJudul(item.title);
@@ -86,7 +93,11 @@ export default function App() {
         dokumen.muatDrafTeks(
           item.drafTeks ??
             item.ringkasan ??
-            (draf ? badanDrafLama(draf.template) : ''),
+            (draf
+              ? item.templateKode
+                ? draf.template
+                : badanDrafLama(draf.template)
+              : ''),
         );
         if (item.ringkasan) {
           dokumen.muatRingkasan(
@@ -106,13 +117,15 @@ export default function App() {
     // Entri dokumen lama (belum punya dokumenId).
     const drafLama = item.messages.find((pesan) => pesan.draf)?.draf;
     if (item.mode === 'dokumen' && drafLama) {
-      const preset = dokumen.presets.find(
-        (pilihan) => kodeDokumen(pilihan) === drafLama.dokumen,
-      );
+      const templateLama = templateDariKode(drafLama.dokumen, dokumen.templates);
+      const preset = templateLama
+        ? dokumen.presets.find((pilihan) => pilihan.id === templateLama.preset)
+        : undefined;
       if (preset) {
         chat.reset();
         dokumen.sesiBaru();
         dokumen.pilih(preset);
+        dokumen.pilihTemplate(drafLama.dokumen);
         dokumen.muatDraf(drafLama);
         dokumen.muatDrafTeks(badanDrafLama(drafLama.template));
         dokumen.muatJudul(drafLama.judul);
@@ -203,11 +216,17 @@ export default function App() {
   }) => {
     if (!dokumen.preset || !idDokumenSesi) return;
 
-    const template = bisaDraf(dokumen.preset);
+    const template = Boolean(dokumen.templateKode);
     const judul = (
       tambahan.judul ??
       (template
-        ? judulDokumen(dokumen.preset.nama, dokumen.fakta.nama_perusahaan ?? '')
+        ? judulDokumen(
+            dokumen.draf?.judul ??
+              dokumen.templateDetail?.judul ??
+              dokumen.templateAktif?.judul ??
+              dokumen.preset.nama,
+            String(dokumen.fakta.nama_perusahaan ?? ''),
+          )
         : dokumen.judul)
     ).trim();
     if (!judul) return;
@@ -234,6 +253,7 @@ export default function App() {
       id: idDokumenSesi,
       mode: 'dokumen',
       dokumenId: dokumen.preset.id,
+      templateKode: template ? dokumen.templateKode ?? undefined : undefined,
       fakta: template ? { ...dokumen.fakta } : {},
       title: judul,
       updatedAt: Date.now(),
@@ -299,6 +319,7 @@ export default function App() {
               mode={mode}
               onModeChange={gantiMode}
               presets={dokumen.presets}
+              templates={dokumen.templates}
               loading={dokumen.loadingPresets}
               error={dokumen.presetsError}
               onPilih={pilihDokumen}
@@ -311,10 +332,26 @@ export default function App() {
                 butir={dokumen.butir}
                 loadingButir={dokumen.loadingButir}
                 butirError={dokumen.butirError}
+                templates={dokumen.templates}
+                loadingTemplates={dokumen.loadingTemplates}
+                templatesError={dokumen.templatesError}
+                templateKode={dokumen.templateKode}
+                templateDetail={dokumen.templateDetail}
+                loadingDetail={dokumen.loadingDetail}
+                detailError={dokumen.detailError}
+                onPilihTemplate={(kode) => {
+                  setActiveDokId(null);
+                  dokumen.pilihTemplate(kode);
+                }}
+                onUlangDetail={dokumen.ulangDetail}
                 fakta={dokumen.fakta}
                 onUbahFakta={dokumen.ubahFakta}
+                draf={dokumen.draf}
                 drafTeks={dokumen.drafTeks}
                 onUbahDrafTeks={dokumen.ubahDrafTeks}
+                loadingDraf={dokumen.loadingDraf}
+                drafError={dokumen.drafError}
+                onSusun={() => void dokumen.susun(dokumen.sesiKerja)}
                 judul={dokumen.judul}
                 onUbahJudul={dokumen.ubahJudul}
                 headerAktif={dokumen.headerAktif}

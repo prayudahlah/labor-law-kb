@@ -61,6 +61,87 @@ export interface DokumenButir {
   butir: ButirKetentuan[];
 }
 
+/** GET /dokumen/templates — ringkasan varian template. */
+export interface DokumenTemplateRingkas {
+  kode: string;
+  preset: string;
+  judul: string;
+  status: string;
+  butuhInferensi: boolean;
+  jumlahField: number;
+  jumlahBagian: number;
+}
+
+/** Metadata satu field input dari GET /dokumen/templates/{kode}. */
+export interface DokumenFieldInfo {
+  nama: string;
+  label: string;
+  tipe: string;
+  wajib: boolean;
+  wajibSaat?: Record<string, unknown> | null;
+  harusSama?: unknown;
+  minimum?: number | null;
+  maximum?: number | null;
+  minimumEksklusif?: number | null;
+  pilihan: string[];
+  format?: string | null;
+}
+
+export interface DokumenBagianInfo {
+  id: string;
+  judul: string;
+  tipe: string;
+  kondisi?: Record<string, unknown> | null;
+  referensi: string[];
+  statusReview?: string | null;
+}
+
+export interface DokumenReasoningInfo {
+  strategi: string;
+  topik: string;
+  pemilih: string;
+  pemetaanInput: Record<string, string>;
+  kontrakDiizinkan: string[];
+  cabang: string[];
+}
+
+/** Metadata lengkap satu template. */
+export interface DokumenTemplateDetail {
+  kode: string;
+  preset: string;
+  judul: string;
+  status: string;
+  fields: DokumenFieldInfo[];
+  validation: string[];
+  bagian: DokumenBagianInfo[];
+  reasoning?: DokumenReasoningInfo | null;
+  catatanReview: string[];
+}
+
+export interface DokumenReferensi {
+  iri: string;
+  pasal?: string | null;
+  tautan?: string | null;
+  topik: string[];
+  ditemukan: boolean;
+}
+
+export interface DokumenBagian {
+  id: string;
+  judul: string;
+  tipe: string;
+  teks: string;
+  referensi: DokumenReferensi[];
+}
+
+export interface DokumenInferensi {
+  topik: string;
+  hak: string[];
+  rincian: Record<string, unknown>;
+  nominal?: number | null;
+  pasal: string[];
+}
+
 /** Respons POST /dokumen. */
 export interface DokumenResponse {
   mode: string;
@@ -71,6 +152,14 @@ export interface DokumenResponse {
   template: string;
   pasal: string[];
   catatan?: string;
+  preset?: string;
+  status?: string;
+  lengkap?: boolean;
+  bagian?: DokumenBagian[];
+  nilai?: Record<string, unknown>;
+  referensi?: DokumenReferensi[];
+  peringatan?: string[];
+  inferensi?: DokumenInferensi | null;
 }
 
 /** Request POST /dokumen. */
@@ -78,7 +167,7 @@ export interface DokumenRequest {
   sesi: string;
   dokumen: string;
   topik?: string[];
-  fakta?: Record<string, string>;
+  fakta?: Record<string, unknown>;
 }
 
 /** Respons POST /ketentuan. */

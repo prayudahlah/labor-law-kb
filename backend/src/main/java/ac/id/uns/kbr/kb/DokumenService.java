@@ -174,10 +174,16 @@ public class DokumenService {
             }
         }
         if (hasil != null) {
-            hasil.pasal().stream()
-                    .map(referensi::lengkapiPasal)
-                    .filter(Kondisi::ada)
-                    .forEach(pasalUnik::add);
+            for (String kutipan : hasil.pasal()) {
+                if (!referensi.punyaRegulasi(kutipan)) {
+                    peringatan.add("Sumber regulasi untuk rujukan '"
+                            + kutipan + "' tidak dapat dipastikan dari KB.");
+                }
+                String lengkap = referensi.lengkapiPasal(kutipan);
+                if (Kondisi.ada(lengkap)) {
+                    pasalUnik.add(lengkap);
+                }
+            }
         }
         pasal.addAll(pasalUnik);
 
@@ -303,8 +309,14 @@ public class DokumenService {
             List<String> peringatan) {
         if (jalur.cabang() != null && Kondisi.ada(jalur.cabang().hakWajib())
                 && !hasil.hak().contains(jalur.cabang().hakWajib())) {
-            peringatan.add("Hak " + jalur.cabang().hakWajib()
-                    + " belum terpenuhi menurut KB. Dokumen tetap draf dan tidak menyatakan persetujuan.");
+            String pesan = "Hasil KB tidak memuat hak " + jalur.cabang().hakWajib()
+                    + ". Ini bukan bukti ketidaklayakan.";
+            if ("persetujuan_cuti".equals(template.kode())) {
+                pesan += " Persetujuan administratif berasal dari konfirmasi pengguna, bukan dari hasil KB.";
+            } else {
+                pesan += " Draf tetap berupa permohonan, bukan persetujuan.";
+            }
+            peringatan.add(pesan);
         }
 
         if (template.validation().contains("integer_days_when_day_unit")
@@ -471,6 +483,14 @@ public class DokumenService {
                     && jalur.cabang() != null
                     && !jalur.cabang().referensi().isEmpty()) {
                 daftarRef = jalur.cabang().referensi();
+            } else if (section.referensiCabang() != null
+                    && !section.referensiCabang().isEmpty()
+                    && nilai.get("jenis_cuti") != null) {
+                List<String> khusus = section.referensiCabang()
+                        .get(String.valueOf(nilai.get("jenis_cuti")));
+                if (khusus != null && !khusus.isEmpty()) {
+                    daftarRef = khusus;
+                }
             }
             List<DokumenReferensi> resolved = referensi.resolusi(daftarRef);
             for (DokumenReferensi ref : resolved) {

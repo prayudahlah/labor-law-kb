@@ -55,6 +55,7 @@ public record DokumenTemplate(
             String tipe,
             String template,
             List<String> referensi,
+            Map<String, List<String>> referensiCabang,
             List<String> sitasiSumber,
             String statusReview,
             Map<String, Object> kondisi,

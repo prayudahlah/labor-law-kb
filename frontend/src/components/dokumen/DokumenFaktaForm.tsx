@@ -1,115 +1,208 @@
-import type { MutableRefObject } from 'react';
-
 import { cx } from '../../lib/cx';
-import type { DokumenPreset } from '../../types/api';
-import CardShell from '../cards/CardShell';
-import { IconDoc } from '../common/icons';
-
-type Field = {
-  nama: string;
-  label: string;
-  placeholder?: string;
-  type?: 'text' | 'date';
-  wajib?: boolean;
-};
-
-const FIELDS: readonly Field[] = [
-  { nama: 'nama_perusahaan', label: 'Nama perusahaan', placeholder: 'PT Maju Jaya', wajib: true },
-  { nama: 'nomor_peraturan', label: 'Nomor peraturan', placeholder: '01/PP/2026' },
-  { nama: 'tanggal_berlaku', label: 'Tanggal berlaku', type: 'date' },
-];
+import { labelPilihan } from '../../lib/dokumen';
+import type { DokumenFieldInfo } from '../../types/api';
 
 type Props = {
-  preset: DokumenPreset;
-  fakta: Record<string, string>;
-  onUbah: (nama: string, nilai: string) => void;
+  fields: DokumenFieldInfo[];
+  fakta: Record<string, unknown>;
+  onUbah: (nama: string, nilai: unknown) => void;
   onSusun: () => void;
   loading: boolean;
-  /** Nama perusahaan kosong saat menyimpan/meringkas. */
-  errorNama?: boolean;
-  /** Penanda agar animasi getar bisa diputar ulang. */
-  goyangNama?: boolean;
-  namaRef?: MutableRefObject<HTMLInputElement | null>;
+  error?: string | null;
+  adaDraf: boolean;
 };
 
-/** Isian singkat yang dipakai header template draf. */
+function sama(kiri: unknown, kanan: unknown): boolean {
+  if (typeof kiri === 'boolean' || typeof kanan === 'boolean') {
+    return String(kiri).toLowerCase() === String(kanan).toLowerCase();
+  }
+  return String(kiri ?? '') === String(kanan ?? '');
+}
+
+/** Evaluator kondisi kecil untuk `wajibSaat`; bukan expression engine. */
+function kondisiAktif(
+  kondisi: Record<string, unknown> | null | undefined,
+  fakta: Record<string, unknown>,
+): boolean {
+  if (!kondisi || Object.keys(kondisi).length === 0) return false;
+  const field = kondisi.field;
+  if (typeof field !== 'string') return false;
+  const nilai = fakta[field];
+  if ('equals' in kondisi) return sama(nilai, kondisi.equals);
+  if (Array.isArray(kondisi.in)) return kondisi.in.some((item) => sama(nilai, item));
+  return false;
+}
+
+function wajibAktif(field: DokumenFieldInfo, fakta: Record<string, unknown>): boolean {
+  return field.wajib || kondisiAktif(field.wajibSaat, fakta);
+}
+
+function tampilField(field: DokumenFieldInfo, fakta: Record<string, unknown>): boolean {
+  const kondisional =
+    field.wajibSaat && Object.keys(field.wajibSaat).length > 0;
+  return !kondisional || kondisiAktif(field.wajibSaat, fakta);
+}
+
+function teksNilai(nilai: unknown): string {
+  if (nilai === undefined || nilai === null) return '';
+  if (typeof nilai === 'boolean') return nilai ? 'true' : 'false';
+  return String(nilai);
+}
+
+function batasBawah(field: DokumenFieldInfo): number | undefined {
+  if (field.minimumEksklusif !== undefined && field.minimumEksklusif !== null) {
+    return field.tipe === 'integer'
+      ? field.minimumEksklusif + 1
+      : field.minimumEksklusif + 0.01;
+  }
+  return field.minimum ?? undefined;
+}
+
+/** Form dinamis dari metadata template. */
 export default function DokumenFaktaForm({
-  preset,
+  fields,
   fakta,
   onUbah,
   onSusun,
   loading,
-  errorNama,
-  goyangNama,
-  namaRef,
+  error,
+  adaDraf,
 }: Props) {
-  const nama = (fakta.nama_perusahaan ?? '').trim();
-  const bisa = nama.length > 0 && !loading;
+  const terlihat = fields.filter((field) => tampilField(field, fakta));
 
   return (
-    <CardShell
-      title="Data dokumen"
-      icon={<IconDoc className="h-3.5 w-3.5" />}
-      className="shrink-0"
-    >
-      <p className="mb-2 text-ink-muted">
-        Dipakai untuk mengisi bagian kepala <span className="text-ink">{preset.nama}</span>.
-      </p>
-
-      <div className="grid gap-2.5 sm:grid-cols-3">
-        {FIELDS.map((field) => {
-          const salah = field.nama === 'nama_perusahaan' && errorNama;
-          return (
-            <label key={field.nama} className="flex flex-col gap-1">
-              <span className="text-[11px] text-ink-muted">
-                {field.label}
-                {field.wajib ? ' *' : ''}
-              </span>
-              <input
-                ref={field.nama === 'nama_perusahaan' ? namaRef : undefined}
-                type={field.type ?? 'text'}
-                value={fakta[field.nama] ?? ''}
-                onChange={(event) => onUbah(field.nama, event.target.value)}
-                placeholder={field.placeholder}
-                aria-invalid={salah}
-                style={
-                  salah
-                    ? {
-                        borderColor: 'var(--c-danger)',
-                        backgroundColor: 'var(--c-danger-soft)',
-                      }
-                    : undefined
-                }
-                className={cx(
-                  'rounded-lg border border-line-strong px-2.5 py-1.5 text-[12.5px] text-ink outline-none transition focus:border-navy-light',
-                  salah && 'placeholder:text-danger/70',
-                  goyangNama && field.nama === 'nama_perusahaan' && 'goyang',
-                )}
-              />
-            </label>
-          );
-        })}
-      </div>
-
-      {errorNama && (
-        <p className="mt-1.5 text-[10.5px] text-danger">
-          Nama perusahaan wajib diisi sebelum menyimpan.
-        </p>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="shrink-0 border-b border-line bg-surface-muted/60 px-3 py-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            Data dokumen
+          </h3>
+          <p className="mt-0.5 text-[10.5px] text-ink-muted">
+            Isi field yang relevan. Backend tetap memeriksa kelengkapan dan tipe.
+          </p>
+        </div>
         <button
           type="button"
           onClick={onSusun}
-          disabled={!bisa}
-          className="rounded-lg bg-navy px-3 py-1.5 text-[12.5px] font-medium text-ink-inverse transition hover:bg-navy-hover disabled:bg-line-strong disabled:text-surface"
+          disabled={loading}
+          className="shrink-0 rounded-lg bg-navy px-3 py-1.5 text-[11.5px] font-medium text-ink-inverse transition hover:bg-navy-hover disabled:bg-line-strong disabled:text-surface"
         >
-          {loading ? 'Menyusun draf…' : 'Susun draf'}
+          {loading ? 'Menyusun…' : adaDraf ? 'Susun ulang' : 'Susun draf'}
         </button>
-        <span className="text-[11px] text-ink-muted">
-          Nama perusahaan wajib; nomor dan tanggal boleh kosong (diisi “-”).
-        </span>
       </div>
-    </CardShell>
+
+      <div className="max-h-[310px] overflow-auto pr-1">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {terlihat.map((field) => {
+            const wajib = wajibAktif(field, fakta);
+            const nilai = fakta[field.nama];
+            const id = `dok-${field.nama}`;
+            const kelas = 'rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none transition focus:border-navy-light';
+
+            return (
+              <label
+                key={field.nama}
+                htmlFor={id}
+                className={cx(
+                  'flex flex-col gap-1',
+                  field.tipe === 'textarea' && 'sm:col-span-2',
+                )}
+              >
+                <span className="text-[10.5px] font-medium text-ink-muted">
+                  {field.label}
+                  {wajib ? ' *' : ''}
+                  {field.format === 'idr' ? ' (Rp)' : ''}
+                </span>
+
+                {field.tipe === 'textarea' ? (
+                  <textarea
+                    id={id}
+                    value={teksNilai(nilai)}
+                    onChange={(event) => onUbah(field.nama, event.target.value)}
+                    rows={2}
+                    className={cx(kelas, 'min-h-[44px] resize-y')}
+                  />
+                ) : field.tipe === 'select' ? (
+                  <select
+                    id={id}
+                    value={teksNilai(nilai)}
+                    onChange={(event) => onUbah(field.nama, event.target.value)}
+                    className={kelas}
+                  >
+                    <option value="">Pilih…</option>
+                    {field.pilihan.map((pilihan) => (
+                      <option key={pilihan} value={pilihan}>
+                        {labelPilihan(pilihan)}
+                      </option>
+                    ))}
+                  </select>
+                ) : field.tipe === 'boolean' ? (
+                  <span className="flex min-h-[30px] items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5">
+                    <input
+                      id={id}
+                      type="checkbox"
+                      checked={nilai === true || nilai === 'true'}
+                      onChange={(event) => onUbah(field.nama, event.target.checked)}
+                      className="h-3.5 w-3.5 accent-navy"
+                    />
+                    <span className="text-[12px] text-ink">
+                      {nilai === true || nilai === 'true' ? 'Ya' : 'Tidak'}
+                    </span>
+                  </span>
+                ) : (
+                  <input
+                    id={id}
+                    type={
+                      field.tipe === 'date'
+                        ? 'date'
+                        : field.tipe === 'time'
+                          ? 'time'
+                          : field.tipe === 'integer' || field.tipe === 'decimal'
+                            ? 'number'
+                            : 'text'
+                    }
+                    inputMode={
+                      field.tipe === 'integer' || field.tipe === 'decimal'
+                        ? 'decimal'
+                        : undefined
+                    }
+                    min={batasBawah(field)}
+                    max={field.maximum ?? undefined}
+                    step={
+                      field.tipe === 'integer'
+                        ? 1
+                        : field.tipe === 'decimal'
+                          ? 0.01
+                          : undefined
+                    }
+                    value={teksNilai(nilai)}
+                    onChange={(event) => onUbah(field.nama, event.target.value)}
+                    className={kelas}
+                  />
+                )}
+
+                {field.harusSama !== undefined && field.harusSama !== null && (
+                  <span className="text-[10px] text-ink-muted">
+                    Harus bernilai {String(field.harusSama)}.
+                  </span>
+                )}
+              </label>
+            );
+          })}
+        </div>
+
+        {terlihat.length === 0 && (
+          <p className="text-[11.5px] text-ink-muted">
+            Tidak ada field untuk varian ini.
+          </p>
+        )}
+      </div>
+
+      {error && (
+        <p className="mt-2 rounded-lg border border-danger/40 bg-danger-soft px-2.5 py-1.5 text-[11px] text-danger">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
