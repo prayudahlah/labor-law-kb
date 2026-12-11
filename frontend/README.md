@@ -42,3 +42,44 @@ npm run typecheck
 
 Draf dari backend adalah sumber awal editor. Salin, unduh Markdown, dan simpan
 riwayat memakai isi editor saat ini, bukan draf lama.
+
+## Export Word dan PDF
+
+Editor menyediakan menu `Unduh` dengan tiga format:
+
+- `Word (.docx)`
+- `PDF (.pdf)`
+- `Markdown (.md)`
+
+Export dibuat di browser, bukan di backend. Dependensi `docx` 9.16.2 (MIT) dan
+`jspdf` 4.2.1 (MIT) dimuat secara lazy saat pertama kali dipakai, sehingga alur
+chat dan inferensi tidak ikut membawa bundle export.
+
+Sumber isi export adalah `teksDokumen()` yang sama dengan tombol Salin dan
+Unduh Markdown. Untuk dokumen schema v1, ini adalah isi editor penuh. Untuk
+dokumen manual, header opsional yang sedang aktif ikut disertakan.
+
+DOCX dan PDF selalu menyertakan `Draf, bukan nasihat hukum.` Bila pengguna
+menghapus disclaimer dari editor, export menambahkannya kembali satu kali.
+Markdown mengikuti isi editor apa adanya.
+
+Format yang didukung: judul, heading, paragraf, baris baru, bullet, numbered
+list, teks rujukan, dan blok tanda tangan. PDF memakai A4, margin, teks
+selectable, dan pagination. Karakter dash tipografis dinormalisasi menjadi
+tanda hubung di PDF. DOCX tetap mempertahankan teks Unicode.
+
+## Privasi riwayat
+
+Tombol `Simpan` menyimpan draf dan fakta dokumen ke `localStorage` browser ini
+agar bisa dibuka lagi dari Riwayat. Tidak ada penyimpanan dokumen di server.
+Gunakan data sintetis untuk demo akademik. Hapus entri lewat tombol hapus di
+Riwayat atau `Hapus semua`.
+
+## Batasan export
+
+- Belum ada export ke format lain.
+- Belum ada tanda tangan elektronik.
+- Parser export hanya menangani Markdown sederhana yang dipakai template.
+- Tampilan belum pixel-identik dengan dokumen legal formal.
+- PDF memakai font standar sehingga dash tipografis dinormalisasi.
+- File export tidak disimpan otomatis di server.

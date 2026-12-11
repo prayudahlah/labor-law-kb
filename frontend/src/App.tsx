@@ -345,6 +345,7 @@ export default function App() {
                 }}
                 onUlangDetail={dokumen.ulangDetail}
                 fakta={dokumen.fakta}
+                faktaBerubah={dokumen.faktaBerubah}
                 onUbahFakta={dokumen.ubahFakta}
                 draf={dokumen.draf}
                 drafTeks={dokumen.drafTeks}

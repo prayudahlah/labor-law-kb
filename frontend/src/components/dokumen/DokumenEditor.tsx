@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { kunciButir, useChecklist } from '../../hooks/useChecklist';
 import { cx } from '../../lib/cx';
-import { namaBerkas, templateUntukPreset } from '../../lib/dokumen';
+import { namaBerkasEkspor, templateUntukPreset } from '../../lib/dokumen';
+import { kunciFakta } from '../../lib/dokumenForm';
 import { susunRingkasan } from '../../lib/ringkasan';
 import { labelManusia } from '../../lib/text';
 import type {
@@ -32,6 +33,7 @@ type Props = {
   onPilihTemplate: (kode: string) => void;
   onUlangDetail: () => void;
   fakta: Record<string, unknown>;
+  faktaBerubah: boolean;
   onUbahFakta: (nama: string, nilai: unknown) => void;
   draf: DokumenResponse | null;
   drafTeks: string;
@@ -59,17 +61,6 @@ type Props = {
   } | null;
 };
 
-const kunciFakta = (fakta: Record<string, unknown>): string =>
-  JSON.stringify(
-    Object.entries(fakta)
-      .filter(([, nilai]) => {
-        if (nilai === null || nilai === undefined) return false;
-        if (typeof nilai === 'string') return nilai.trim().length > 0;
-        return true;
-      })
-      .sort(([a], [b]) => a.localeCompare(b)),
-  );
-
 const kunciPasal = (pasal: Iterable<string>): string => [...pasal].sort().join('\n');
 
 /**
@@ -93,6 +84,7 @@ export default function DokumenEditor({
   onPilihTemplate,
   onUlangDetail,
   fakta,
+  faktaBerubah,
   onUbahFakta,
   draf,
   drafTeks,
@@ -134,6 +126,9 @@ export default function DokumenEditor({
   const [goyang, setGoyang] = useState(0);
   const inputJudul = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<'idle' | 'tersalin' | 'gagal'>('idle');
+  const [menuUnduh, setMenuUnduh] = useState(false);
+  const [eksporLoading, setEksporLoading] = useState<'docx' | 'pdf' | null>(null);
+  const [eksporError, setEksporError] = useState<string | null>(null);
 
   useEffect(() => {
     if (goyang === 0) return;
@@ -269,17 +264,41 @@ export default function DokumenEditor({
     window.setTimeout(() => setStatus('idle'), 2000);
   };
 
-  const unduh = () => {
-    if (adaTemplate && !drafTeks.trim()) return;
+  const unduhMarkdown = () => {
+    if (!teksDokumen().trim()) return;
     const blob = new Blob([teksDokumen()], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const tautan = document.createElement('a');
     tautan.href = url;
-    tautan.download = namaBerkas(judulEfektif, nama);
+    tautan.download = namaBerkasEkspor(judulEfektif, nama, 'md');
     document.body.appendChild(tautan);
     tautan.click();
     tautan.remove();
     URL.revokeObjectURL(url);
+    setMenuUnduh(false);
+  };
+
+  const ekspor = async (format: 'docx' | 'pdf') => {
+    const isi = teksDokumen().trim();
+    if (!isi) return;
+    setMenuUnduh(false);
+    setEksporLoading(format);
+    setEksporError(null);
+    try {
+      const { buatDocx, buatPdf, unduhBlob } = await import('../../lib/exportDokumen');
+      const blob =
+        format === 'docx' ? await buatDocx(isi, judulEfektif) : await buatPdf(isi, judulEfektif);
+      unduhBlob(blob, namaBerkasEkspor(judulEfektif, nama, format));
+    } catch (err) {
+      console.warn('[dokumen] gagal membuat export.', err);
+      setEksporError(
+        format === 'docx'
+          ? 'Gagal membuat file Word. Coba lagi.'
+          : 'Gagal membuat file PDF. Coba lagi.',
+      );
+    } finally {
+      setEksporLoading(null);
+    }
   };
 
   const kelasInput = (salah: boolean) =>
@@ -384,17 +403,56 @@ export default function DokumenEditor({
                   <IconCopy className="h-3 w-3" />
                   {status === 'tersalin' ? 'Tersalin' : status === 'gagal' ? 'Gagal' : 'Salin'}
                 </button>
-                <button
-                  type="button"
-                  onClick={unduh}
-                  disabled={adaTemplate && !drafTeks.trim()}
-                  className="flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-navy-soft hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <IconDownload className="h-3 w-3" />
-                  Unduh
-                </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMenuUnduh((nilai) => !nilai)}
+                    disabled={!teksDokumen().trim() || Boolean(eksporLoading)}
+                    className="flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-navy-soft hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <IconDownload className="h-3 w-3" />
+                    {eksporLoading ? 'Menyiapkan…' : 'Unduh'}
+                  </button>
+                  {menuUnduh && (
+                    <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-line-strong bg-surface py-1 shadow-pop">
+                      <button
+                        type="button"
+                        onClick={() => void ekspor('docx')}
+                        className="block w-full px-3 py-1.5 text-left text-[11.5px] text-ink hover:bg-navy-soft"
+                      >
+                        Word (.docx)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void ekspor('pdf')}
+                        className="block w-full px-3 py-1.5 text-left text-[11.5px] text-ink hover:bg-navy-soft"
+                      >
+                        PDF (.pdf)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={unduhMarkdown}
+                        className="block w-full px-3 py-1.5 text-left text-[11.5px] text-ink hover:bg-navy-soft"
+                      >
+                        Markdown (.md)
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </header>
+
+            {eksporError && (
+              <p className="shrink-0 border-b border-line px-3 py-1.5 text-[10.5px] text-danger">
+                {eksporError}
+              </p>
+            )}
+
+            <p className="shrink-0 border-b border-line bg-surface px-3 py-1.5 text-[10px] leading-4 text-ink-muted">
+              Menyimpan ke Riwayat menyimpan data dokumen di localStorage browser ini.
+              Gunakan data sintetis untuk demo. Word dan PDF selalu menyertakan disclaimer
+              edukasi.
+            </p>
 
             {loadingTemplates && templates.length === 0 ? (
               <div className="px-3 py-2 text-[11.5px] text-ink-muted">
@@ -437,6 +495,14 @@ export default function DokumenEditor({
                   />
                 ) : null}
 
+                {faktaBerubah && (
+                  <div className="shrink-0 border-b border-line bg-gold-soft px-3 py-2 text-[10.5px] leading-4 text-gold-text">
+                    Data form berubah setelah draf terakhir dibuat. Draf dan nilai di
+                    bawah masih menggambarkan generate sebelumnya. Susun ulang untuk
+                    memperbarui.
+                  </div>
+                )}
+
                 {draf && templateDetail && (
                   <DokumenHasilInfo
                     draf={draf}
@@ -457,6 +523,7 @@ export default function DokumenEditor({
                     onChange={(event) => onUbahDrafTeks(event.target.value)}
                     placeholder="Isi data dokumen lalu tekan Susun draf."
                     spellCheck={false}
+                    disabled={loadingDraf}
                     className="min-h-[160px] w-full flex-1 resize-none bg-transparent px-5 py-3 text-[12px] leading-7 text-ink outline-none placeholder:text-line-strong"
                   />
                 </div>

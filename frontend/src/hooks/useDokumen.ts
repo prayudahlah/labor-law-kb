@@ -7,6 +7,7 @@ import {
   ketentuanDokumen,
   susunDokumen,
 } from '../services/dokumenService';
+import { faktaTerpilih, kunciFakta } from '../lib/dokumenForm';
 import type {
   ButirKetentuan,
   DokumenPreset,
@@ -30,36 +31,6 @@ function pesanGalat(err: unknown): string {
     if (pesan.length > 0) return pesan.join('; ');
   }
   return e?.message ?? 'Terjadi kesalahan.';
-}
-
-/** Konversi nilai form ke tipe yang diminta metadata backend. */
-function faktaTerpilih(
-  detail: DokumenTemplateDetail,
-  fakta: Record<string, unknown>,
-): Record<string, unknown> {
-  const hasil: Record<string, unknown> = {};
-  for (const field of detail.fields) {
-    const mentah = fakta[field.nama];
-    if (mentah === undefined || mentah === null) continue;
-    if (typeof mentah === 'string' && mentah.trim() === '') continue;
-
-    if (field.tipe === 'boolean') {
-      hasil[field.nama] = mentah === true || mentah === 'true';
-      continue;
-    }
-    if (field.tipe === 'integer') {
-      const angka = Number(mentah);
-      if (Number.isFinite(angka)) hasil[field.nama] = Math.trunc(angka);
-      continue;
-    }
-    if (field.tipe === 'decimal') {
-      const angka = Number(String(mentah).replace(',', '.'));
-      if (Number.isFinite(angka)) hasil[field.nama] = angka;
-      continue;
-    }
-    hasil[field.nama] = String(mentah);
-  }
-  return hasil;
 }
 
 /**
@@ -106,6 +77,7 @@ export function useDokumen() {
   const [detailVersi, setDetailVersi] = useState(0);
 
   const [fakta, setFakta] = useState<Record<string, unknown>>({});
+  const [faktaTerakhir, setFaktaTerakhir] = useState<Record<string, unknown> | null>(null);
   const [draf, setDraf] = useState<DokumenResponse | null>(null);
   const [loadingDraf, setLoadingDraf] = useState(false);
   const [drafError, setDrafError] = useState<string | null>(null);
@@ -130,6 +102,13 @@ export function useDokumen() {
     () => templates.find((item) => item.kode === templateKode) ?? null,
     [templates, templateKode],
   );
+  const faktaSaatIni = useMemo(
+    () => (templateDetail ? faktaTerpilih(templateDetail, fakta) : {}),
+    [templateDetail, fakta],
+  );
+  const faktaBerubah =
+    Boolean(draf && faktaTerakhir) &&
+    kunciFakta(faktaSaatIni) !== kunciFakta(faktaTerakhir ?? {});
 
   useEffect(() => {
     let hidup = true;
@@ -234,12 +213,23 @@ export function useDokumen() {
     };
   }, [templateKode, detailVersi]);
 
+  /**
+   * Setelah membuka riwayat, samakan snapshot dengan fakta yang dipulihkan
+   * agar tidak langsung memunculkan peringatan "form berubah".
+   */
+  useEffect(() => {
+    if (draf && templateDetail && faktaTerakhir === null) {
+      setFaktaTerakhir(faktaTerpilih(templateDetail, fakta));
+    }
+  }, [draf, fakta, faktaTerakhir, templateDetail]);
+
   const bersihkanDraf = useCallback(() => {
     generasi.current += 1;
     setDraf(null);
     setDrafError(null);
     setLoadingDraf(false);
     setFakta({});
+    setFaktaTerakhir(null);
     setDrafTeks('');
     setJudul('');
     setHeaderAktif(false);
@@ -354,6 +344,7 @@ export function useDokumen() {
         setDraf(hasil);
         setDrafTeks(hasil.template ?? '');
         setJudul(hasil.judul ?? '');
+        setFaktaTerakhir(isi);
         return hasil;
       } catch (err) {
         if (generasi.current === nomor) {
@@ -374,6 +365,7 @@ export function useDokumen() {
       setDraf(hasil);
       setDrafTeks(hasil.template ?? '');
       setDrafError(null);
+      setFaktaTerakhir(null);
       if (!templateKode) {
         const cocok = templates.find((item) => item.kode === hasil.dokumen);
         if (cocok) setTemplateKode(cocok.kode);
@@ -424,6 +416,7 @@ export function useDokumen() {
     pilihTemplate,
     ulangDetail,
     fakta,
+    faktaBerubah,
     draf,
     loadingDraf,
     drafError,

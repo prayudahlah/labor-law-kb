@@ -1,5 +1,6 @@
 import { cx } from '../../lib/cx';
 import { labelPilihan } from '../../lib/dokumen';
+import { tampilField, wajibAktif } from '../../lib/dokumenForm';
 import type { DokumenFieldInfo } from '../../types/api';
 
 type Props = {
@@ -11,37 +12,6 @@ type Props = {
   error?: string | null;
   adaDraf: boolean;
 };
-
-function sama(kiri: unknown, kanan: unknown): boolean {
-  if (typeof kiri === 'boolean' || typeof kanan === 'boolean') {
-    return String(kiri).toLowerCase() === String(kanan).toLowerCase();
-  }
-  return String(kiri ?? '') === String(kanan ?? '');
-}
-
-/** Evaluator kondisi kecil untuk `wajibSaat`; bukan expression engine. */
-function kondisiAktif(
-  kondisi: Record<string, unknown> | null | undefined,
-  fakta: Record<string, unknown>,
-): boolean {
-  if (!kondisi || Object.keys(kondisi).length === 0) return false;
-  const field = kondisi.field;
-  if (typeof field !== 'string') return false;
-  const nilai = fakta[field];
-  if ('equals' in kondisi) return sama(nilai, kondisi.equals);
-  if (Array.isArray(kondisi.in)) return kondisi.in.some((item) => sama(nilai, item));
-  return false;
-}
-
-function wajibAktif(field: DokumenFieldInfo, fakta: Record<string, unknown>): boolean {
-  return field.wajib || kondisiAktif(field.wajibSaat, fakta);
-}
-
-function tampilField(field: DokumenFieldInfo, fakta: Record<string, unknown>): boolean {
-  const kondisional =
-    field.wajibSaat && Object.keys(field.wajibSaat).length > 0;
-  return !kondisional || kondisiAktif(field.wajibSaat, fakta);
-}
 
 function teksNilai(nilai: unknown): string {
   if (nilai === undefined || nilai === null) return '';
@@ -120,6 +90,7 @@ export default function DokumenFaktaForm({
                     value={teksNilai(nilai)}
                     onChange={(event) => onUbah(field.nama, event.target.value)}
                     rows={2}
+                    disabled={loading}
                     className={cx(kelas, 'min-h-[44px] resize-y')}
                   />
                 ) : field.tipe === 'select' ? (
@@ -127,6 +98,7 @@ export default function DokumenFaktaForm({
                     id={id}
                     value={teksNilai(nilai)}
                     onChange={(event) => onUbah(field.nama, event.target.value)}
+                    disabled={loading}
                     className={kelas}
                   >
                     <option value="">Pilih…</option>
@@ -143,6 +115,7 @@ export default function DokumenFaktaForm({
                       type="checkbox"
                       checked={nilai === true || nilai === 'true'}
                       onChange={(event) => onUbah(field.nama, event.target.checked)}
+                      disabled={loading}
                       className="h-3.5 w-3.5 accent-navy"
                     />
                     <span className="text-[12px] text-ink">
@@ -177,6 +150,7 @@ export default function DokumenFaktaForm({
                     }
                     value={teksNilai(nilai)}
                     onChange={(event) => onUbah(field.nama, event.target.value)}
+                    disabled={loading}
                     className={kelas}
                   />
                 )}

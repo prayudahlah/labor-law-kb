@@ -69,12 +69,24 @@ export function topikUtama(preset: DokumenPreset | null): string[] {
 
 /** Nama berkas unduhan: "peraturan-perusahaan-pt-maju-jaya.md". */
 export function namaBerkas(judul: string, namaPerusahaan?: string): string {
+  return `${namaBerkasDasar(judul, namaPerusahaan)}.md`;
+}
+
+export function namaBerkasEkspor(
+  judul: string,
+  namaPerusahaan: string | undefined,
+  ekstensi: 'docx' | 'pdf' | 'md',
+): string {
+  return `${namaBerkasDasar(judul, namaPerusahaan)}.${ekstensi}`;
+}
+
+function namaBerkasDasar(judul: string, namaPerusahaan?: string): string {
   const dasar = [judul, namaPerusahaan].filter((item) => item && item.trim().length > 0).join(' ');
   const slug = dasar
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `${slug || 'dokumen'}.md`;
+  return slug || 'dokumen';
 }
 
 const BULAN = [
