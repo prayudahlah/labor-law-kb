@@ -24,7 +24,7 @@ export interface Slot {
 
 /**
  * Respons POST /chat. Field bersifat opsional karena isinya bergantung pada
- * `mode` (klarifikasi / inferensi / retrieval).
+ * `mode` (contoh / klarifikasi / inferensi / retrieval).
  */
 export interface ChatResponse {
   mode: string;

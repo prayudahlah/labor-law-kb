@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { labelManusia } from '../../lib/text';
 import type { ChatResponse } from '../../types/api';
 import CardShell from './CardShell';
@@ -5,10 +7,15 @@ import { IconDoc } from '../common/icons';
 
 type Props = { payload: ChatResponse };
 
+const BATAS_BARIS = 8;
+
 /** Respons `mode = "retrieval"`: tabel daftar ketentuan per topik. */
 export default function KetentuanCard({ payload }: Props) {
   const butir = payload.butir ?? [];
   const topik = (payload.scope?.topik as string[] | undefined) ?? [];
+  const [tampilSemua, setTampilSemua] = useState(false);
+  const terlihat = tampilSemua ? butir : butir.slice(0, BATAS_BARIS);
+  const adaLebih = butir.length > BATAS_BARIS;
 
   return (
     <CardShell
@@ -32,7 +39,7 @@ export default function KetentuanCard({ payload }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {butir.map((item, index) => (
+                {terlihat.map((item, index) => (
                   <tr
                     key={`${item.norma}-${index}`}
                     className="border-b border-line align-top last:border-b-0"
@@ -45,6 +52,17 @@ export default function KetentuanCard({ payload }: Props) {
               </tbody>
             </table>
           </div>
+          {adaLebih && (
+            <button
+              type="button"
+              onClick={() => setTampilSemua((nilai) => !nilai)}
+              className="mt-2 text-[12px] font-medium text-navy hover:underline"
+            >
+              {tampilSemua
+                ? 'Tampilkan lebih sedikit'
+                : `Tampilkan semua (${butir.length})`}
+            </button>
+          )}
         </>
       )}
     </CardShell>

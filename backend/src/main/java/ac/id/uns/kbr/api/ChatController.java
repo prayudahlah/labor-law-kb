@@ -1,5 +1,8 @@
 package ac.id.uns.kbr.api;
 
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,5 +23,10 @@ public class ChatController {
     @PostMapping("/chat")
     public ChatResponse kirim(@RequestBody ChatRequest request) {
         return chat.jawab(request.sesi(), request.pesan());
+    }
+
+    @GetMapping("/chat/contoh")
+    public List<String> contoh() {
+        return chat.contohPertanyaan();
     }
 }

@@ -85,7 +85,7 @@ Response memakai satu bentuk, field yang tidak relevan bernilai `null`:
 
 ```json
 {
-  "mode": "klarifikasi | inferensi | retrieval",
+  "mode": "contoh | klarifikasi | inferensi | retrieval",
   "pesan": null,
   "pertanyaan": null,
   "pilihan": null,
@@ -109,7 +109,9 @@ Catatan penting untuk v2:
   Backend Python sekarang menghitung keduanya, tetapi `ChatResponse` belum
   mendeklarasikannya, sehingga `response_model` membuangnya.
 - `butir` harus bertipe `list[ButirKetentuan]`, bukan `list[dict]`.
-- `mode` harus `Literal["klarifikasi", "inferensi", "retrieval", "dokumen"]`.
+- `mode` harus `Literal["contoh", "klarifikasi", "inferensi", "retrieval", "dokumen"]`.
+- Mode `contoh` memakai `pesan` sebagai kalimat pembuka dan `pilihan` sebagai
+  daftar contoh pertanyaan yang bisa diklik.
 
 ## POST /dokumen (belum diimplementasikan)
 

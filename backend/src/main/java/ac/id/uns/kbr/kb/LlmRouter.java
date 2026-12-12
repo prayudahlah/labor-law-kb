@@ -23,11 +23,17 @@ public class LlmRouter {
     private final LlmClient client;
     private final Forms forms;
     private final ObjectMapper mapper;
+    private final RetrievalService retrieval;
 
-    public LlmRouter(LlmClient client, Forms forms, ObjectMapper mapper) {
+    public LlmRouter(
+            LlmClient client,
+            Forms forms,
+            ObjectMapper mapper,
+            RetrievalService retrieval) {
         this.client = client;
         this.forms = forms;
         this.mapper = mapper;
+        this.retrieval = retrieval;
     }
 
     public Route route(String pesan, Map<String, Object> state) {
@@ -102,8 +108,13 @@ public class LlmRouter {
                 peristiwa Cuti harus salah satu dari: CutiHaid, CutiKeguguran,
                 UpahCutiMenikah, UpahCutiKeluarga2Hari, UpahCutiKematianSerumah.
                 Ubah angka dalam kata menjadi angka.
+                Topik yang valid untuk cari_ketentuan: %s. Gunakan nama persis.
                 Konteks sesi: topik_infer=%s, fakta=%s, pending=%s.
-                """.formatted(state.get("topik_infer"), state.get("fakta"), state.get("pending"));
+                """.formatted(
+                        String.join(", ", retrieval.topikTersedia()),
+                        state.get("topik_infer"),
+                        state.get("fakta"),
+                        state.get("pending"));
     }
 
     private List<Map<String, Object>> tools() {
@@ -128,7 +139,9 @@ public class LlmRouter {
                                 "properties", Map.of(
                                         "topik", Map.of(
                                                 "type", "array",
-                                                "items", Map.of("type", "string"))),
+                                                "items", Map.of(
+                                                        "type", "string",
+                                                        "enum", retrieval.topikTersedia()))),
                                 "required", List.of("topik"))));
         Map<String, Object> klarifikasi = Map.of(
                 "type", "function",

@@ -39,6 +39,21 @@ export function pesanValidasi(pesan: string, label: string): string {
   if (pesan === 'Field harus berupa teks pilihan') {
     return `Pilih ${nama} dari daftar yang tersedia.`;
   }
+  const batasAtas = /^Input should be less than or equal to ([\d.]+)\.?$/.exec(pesan);
+  if (batasAtas) {
+    if (nama.includes('cuti melahirkan')) {
+      return 'Durasi cuti melahirkan yang didukung 3-6 bulan.';
+    }
+    return `${label || 'Nilai'} maksimal ${batasAtas[1]}.`;
+  }
+  const batasBawah = /^Input should be greater than or equal to ([\d.]+)\.?$/.exec(pesan);
+  if (batasBawah) {
+    return `${label || 'Nilai'} minimal ${batasBawah[1]}.`;
+  }
+  const lebihDari = /^Input should be greater than ([\d.]+)\.?$/.exec(pesan);
+  if (lebihDari) {
+    return `${label || 'Nilai'} harus lebih dari ${lebihDari[1]}.`;
+  }
   if (pesan.startsWith('Saldo cuti tidak cukup')) {
     const cocok = /diminta\s+([\d.,]+),\s*tersedia\s+([\d.,]+)/i.exec(pesan);
     if (cocok) {

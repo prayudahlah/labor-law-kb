@@ -61,14 +61,14 @@ class ChatControllerTest {
     }
 
     @Test
-    void klarifikasi() throws Exception {
+    void contoh() throws Exception {
         mockMvc.perform(post("/chat")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"sesi":"chat-klar","pesan":"halo"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.mode").value("klarifikasi"))
+                .andExpect(jsonPath("$.mode").value("contoh"))
                 .andExpect(jsonPath("$.pilihan", not(empty())));
     }
 

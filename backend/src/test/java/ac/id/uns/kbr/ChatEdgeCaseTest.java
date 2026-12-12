@@ -1,7 +1,11 @@
 package ac.id.uns.kbr;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,7 +44,8 @@ class ChatEdgeCaseTest {
                                 {"sesi":"edge-kosong","pesan":""}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.mode").value("klarifikasi"))
+                .andExpect(jsonPath("$.mode").value("contoh"))
+                .andExpect(jsonPath("$.pesan", containsString("contoh pertanyaan")))
                 .andExpect(jsonPath("$.pilihan", not(empty())));
     }
 
@@ -165,5 +170,86 @@ class ChatEdgeCaseTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("retrieval"))
                 .andExpect(jsonPath("$.butir", not(empty())));
+    }
+
+    @Test
+    void kiaTidakMengambilMasaKerjaSebagaiDurasiCuti() throws Exception {
+        mockMvc.perform(post("/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sesi":"edge-kia-masakerja","pesan":"saya hamil, sudah kerja 12 bulan, gaji 5 juta"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("klarifikasi"))
+                .andExpect(jsonPath("$.kurang", hasItems("cutiMelahirkanBulan")));
+    }
+
+    @Test
+    void kiaDurasiDiLuarBatasMenjadiKlarifikasi() throws Exception {
+        mockMvc.perform(post("/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sesi":"edge-kia-batas","pesan":"cuti melahirkan 7 bulan, gaji 5 juta"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("klarifikasi"))
+                .andExpect(jsonPath("$.pertanyaan", containsString("3-6 bulan")))
+                .andExpect(jsonPath("$.kurang", hasItems("cutiMelahirkanBulan")));
+
+        mockMvc.perform(post("/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sesi":"edge-kia-batas","pesan":"6 bulan"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("inferensi"))
+                .andExpect(jsonPath("$.hak", not(empty())));
+    }
+
+    @Test
+    void permintaanAturanTanpaTopikMenampilkanContoh() throws Exception {
+        mockMvc.perform(post("/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sesi":"edge-aturan-contoh","pesan":"apa aturan?"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("contoh"))
+                .andExpect(jsonPath("$.pesan", containsString("terlalu umum")))
+                .andExpect(jsonPath("$.pilihan", not(empty())));
+    }
+
+    @Test
+    void pertanyaanTidakDikenaliMenampilkanContoh() throws Exception {
+        mockMvc.perform(post("/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sesi":"edge-tidak-dikenali","pesan":"halo apa kabar"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("contoh"))
+                .andExpect(jsonPath("$.pesan", containsString("contoh pertanyaan")))
+                .andExpect(jsonPath("$.pilihan", not(empty())));
+    }
+
+    @Test
+    void contohPertanyaanEndpoint() throws Exception {
+        mockMvc.perform(get("/chat/contoh"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(5)))
+                .andExpect(jsonPath("$[0]", containsString("pesangon")));
+    }
+
+    @Test
+    void contohPertanyaanLangsungMenghasilkanInferensi() throws Exception {
+        mockMvc.perform(post("/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sesi":"edge-contoh-klik","pesan":"Berapa pesangon saya jika di-PHK karena efisiensi setelah 10 tahun dengan gaji 5 juta?"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("inferensi"))
+                .andExpect(jsonPath("$.nominal").value(42500000.0))
+                .andExpect(jsonPath("$.hak", not(empty())));
     }
 }

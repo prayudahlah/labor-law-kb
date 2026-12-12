@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -19,6 +20,8 @@ import ac.id.uns.kbr.api.dto.InferRequest;
 import ac.id.uns.kbr.api.dto.InferResponse;
 import ac.id.uns.kbr.api.dto.Slot;
 import ac.id.uns.kbr.api.dto.SlotField;
+import ac.id.uns.kbr.api.error.ValidationError;
+import ac.id.uns.kbr.api.error.ValidationException;
 
 @Service
 public class ChatService {
@@ -93,6 +96,15 @@ public class ChatService {
             "Jamsos", List.of("upahBulanan"),
             "KIA", List.of("cutiMelahirkanBulan", "upahBulanan"));
 
+    private static final List<String> CONTOH_PERTANYAAN = List.of(
+            "Berapa pesangon saya jika di-PHK karena efisiensi setelah 10 tahun "
+                    + "dengan gaji 5 juta?",
+            "Saya lembur 4 jam pada hari kerja dengan upah 5 juta. "
+                    + "Berapa upah lemburnya?",
+            "Berapa hak cuti tahunan saya jika sudah bekerja 3 tahun?",
+            "Saya mau cuti menikah dan sudah bekerja 3 tahun. Hak saya apa?",
+            "Berapa iuran Jamsos dari upah 5 juta?");
+
     private static final Map<String, Integer> KATA_ANGKA = new LinkedHashMap<>();
 
     static {
@@ -133,14 +145,8 @@ public class ChatService {
         Sesi st = state.computeIfAbsent(sesiId, key -> new Sesi());
 
         LlmRouter.Route route = llmRouter.route(teks, stateMap(st));
-        List<String> detected = route != null && !route.topik().isEmpty()
-                ? route.topik()
-                : deteksiTopik(teks);
         Set<String> tersedia = new HashSet<>(retrieval.topikTersedia());
-        detected = detected.stream()
-                .filter(tersedia::contains)
-                .distinct()
-                .toList();
+        List<String> detected = gabungTopik(route, teks, tersedia);
 
         String inferTopik = pilihTopikInfer(detected);
         Map<String, Object> routeFakta = route == null ? Map.of() : route.fakta();
@@ -152,8 +158,15 @@ public class ChatService {
         }
 
         Map<String, Object> heur = inferTopik == null
-                ? Map.of()
+                ? new LinkedHashMap<>()
                 : ekstrak(inferTopik, teks);
+        if (st.pending && "KIA".equals(inferTopik)
+                && !heur.containsKey("cutiMelahirkanBulan")) {
+            Integer bulan = bulanTelanjang(teks);
+            if (bulan != null) {
+                heur.put("cutiMelahirkanBulan", bulan);
+            }
+        }
         Map<String, Object> fakta = new LinkedHashMap<>(heur);
         fakta.putAll(routeFakta);
 
@@ -201,23 +214,38 @@ public class ChatService {
             mode = "inferensi";
         }
 
+        if (st.menungguMode != null && !detected.isEmpty()) {
+            if ("inferensi".equals(st.menungguMode) && inferTopik != null) {
+                mode = "inferensi";
+            }
+            st.menungguMode = null;
+        }
+
         if ("inferensi".equals(mode)) {
             if (inferTopik == null) {
+                st.menungguMode = "inferensi";
                 return klarifikasi("Ini soal hak pada topik apa?",
                         INFER_TOPIK, null, null, st);
             }
             List<String> kurang = kurang(inferTopik, st.fakta);
             if (!kurang.isEmpty()) {
                 st.pending = true;
+                st.menungguMode = null;
                 return klarifikasi("Mohon lengkapi data berikut.",
                         null, kurang, slot(inferTopik, st.fakta, kurang), st);
             }
             Map<String, Object> faktaFinal = lengkapiDefault(inferTopik, st.fakta);
-            InferResponse hasil = inference.infer(new InferRequest(inferTopik, faktaFinal));
+            InferResponse hasil;
+            try {
+                hasil = inference.infer(new InferRequest(inferTopik, faktaFinal));
+            } catch (ValidationException | CalculationUnavailableException exc) {
+                return klarifikasiValidasi(inferTopik, exc, st);
+            }
             Slot slot = slot(inferTopik, faktaFinal, List.of());
             st.fakta.clear();
             st.topikInfer = null;
             st.pending = false;
+            st.menungguMode = null;
             return new ChatResponse(
                     "inferensi", null, null, null, null, null,
                     hasil.hak(), hasil.rincian(), hasil.nominal(), hasil.pasal(), null,
@@ -229,11 +257,14 @@ public class ChatService {
                     ? new ArrayList<>(detected)
                     : new ArrayList<>(st.topik);
             if (scope.isEmpty()) {
-                return klarifikasi("Dokumen/aturan tentang topik apa?",
-                        retrieval.topikTersedia(), null, null, st);
+                return contoh(
+                        "Pertanyaanmu masih terlalu umum. "
+                                + "Ini contoh pertanyaan yang bisa kamu tanyakan:",
+                        st);
             }
             st.pending = false;
             st.topikInfer = null;
+            st.menungguMode = null;
             List<ButirKetentuan> butir = retrieval.cari(scope);
             String teksNarasi = narasi.retrieval(scope, butir);
             return new ChatResponse(
@@ -243,9 +274,18 @@ public class ChatService {
                     "Daftar ketentuan, bukan nasihat hukum.");
         }
 
-        return klarifikasi(
-                "Bisa dijelaskan maksudnya? (mis. hak Anda, atau daftar ketentuan)",
-                retrieval.topikTersedia(), null, null, st);
+        return contoh("Ini adalah contoh pertanyaan yang bisa kamu tanyakan:", st);
+    }
+
+    public List<String> contohPertanyaan() {
+        return CONTOH_PERTANYAAN;
+    }
+
+    private ChatResponse contoh(String pesan, Sesi st) {
+        return new ChatResponse(
+                "contoh", pesan, null, CONTOH_PERTANYAAN, null, null,
+                null, null, null, null, null, null, null, stateMap(st),
+                "Bukan nasihat hukum.");
     }
 
     private ChatResponse klarifikasi(
@@ -255,6 +295,54 @@ public class ChatService {
                 "klarifikasi", null, pertanyaan, pilihan, kurang, null,
                 null, null, null, null, null, null, slot, stateMap(st),
                 "Bukan nasihat hukum.");
+    }
+
+    private ChatResponse klarifikasiValidasi(
+            String topik, RuntimeException exc, Sesi st) {
+        List<String> fields = List.of();
+        String pesan = "Sebagian data belum sesuai. Mohon periksa kembali data yang ditandai.";
+        if (exc instanceof ValidationException validasi) {
+            fields = validasi.errors().stream()
+                    .map(ChatService::namaField)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            pesan = pesanValidasi(topik, validasi.errors());
+        } else if (exc.getMessage() != null && !exc.getMessage().isBlank()) {
+            pesan = exc.getMessage();
+        }
+        for (String field : fields) {
+            st.fakta.remove(field);
+        }
+        st.pending = true;
+        st.menungguMode = null;
+        return klarifikasi(pesan, null, fields.isEmpty() ? null : fields,
+                slot(topik, st.fakta, fields), st);
+    }
+
+    private static String namaField(ValidationError error) {
+        List<String> loc = error.loc();
+        if (loc == null || loc.isEmpty()) {
+            return null;
+        }
+        return loc.get(loc.size() - 1);
+    }
+
+    private static String pesanValidasi(String topik, List<ValidationError> errors) {
+        for (ValidationError error : errors) {
+            String field = namaField(error);
+            if ("KIA".equals(topik) && "cutiMelahirkanBulan".equals(field)) {
+                if ("less_than_equal".equals(error.type())) {
+                    return "Durasi cuti melahirkan yang didukung 3-6 bulan. "
+                            + "Mohon isi ulang durasinya.";
+                }
+                if ("greater_than_equal".equals(error.type())) {
+                    return "Durasi cuti melahirkan minimal 3 bulan. "
+                            + "Mohon isi ulang durasinya.";
+                }
+            }
+        }
+        return "Sebagian data belum sesuai. Mohon periksa kembali data yang ditandai.";
     }
 
     private Map<String, Object> stateMap(Sesi st) {
@@ -275,6 +363,42 @@ public class ChatService {
                         fakta.containsKey(spec.nama()) && fakta.get(spec.nama()) != null))
                 .toList();
         return new Slot(topik, fields, kurang);
+    }
+
+    private static List<String> gabungTopik(
+            LlmRouter.Route route, String pesan, Set<String> tersedia) {
+        Set<String> hasil = new LinkedHashSet<>();
+        if (route != null) {
+            for (String item : route.topik()) {
+                String kanonik = kanonikTopik(item, tersedia);
+                if (kanonik != null) {
+                    hasil.add(kanonik);
+                }
+            }
+        }
+        for (String item : deteksiTopik(pesan)) {
+            if (tersedia.contains(item)) {
+                hasil.add(item);
+            }
+        }
+        return List.copyOf(hasil);
+    }
+
+    private static String kanonikTopik(String nilai, Set<String> tersedia) {
+        if (nilai == null) {
+            return null;
+        }
+        String teks = nilai.trim();
+        if (teks.isEmpty()) {
+            return null;
+        }
+        if (tersedia.contains(teks)) {
+            return teks;
+        }
+        return tersedia.stream()
+                .filter(item -> item.equalsIgnoreCase(teks))
+                .findFirst()
+                .orElse(null);
     }
 
     private static List<String> deteksiTopik(String pesan) {
@@ -393,7 +517,7 @@ public class ChatService {
                 }
             }
             case "KIA" -> {
-                Integer bulan = bulan(p);
+                Integer bulan = cutiMelahirkanBulan(p);
                 Double upah = upah(p);
                 if (bulan != null) {
                     f.put("cutiMelahirkanBulan", bulan);
@@ -471,8 +595,25 @@ public class ChatService {
         return null;
     }
 
-    private static Integer bulan(String p) {
-        Matcher matcher = Pattern.compile("(\\d+)\\s*bulan").matcher(p);
+    private static Integer cutiMelahirkanBulan(String p) {
+        Matcher sesudah = Pattern.compile(
+                "cuti(?:\\s+melahirkan)?(?:\\s+selama)?\\s+(\\d+)\\s*bulan")
+                .matcher(p);
+        if (sesudah.find()) {
+            return Integer.parseInt(sesudah.group(1));
+        }
+        Matcher sebelum = Pattern.compile(
+                "(\\d+)\\s*bulan\\s*(?:cuti|melahirkan)")
+                .matcher(p);
+        if (sebelum.find()) {
+            return Integer.parseInt(sebelum.group(1));
+        }
+        return null;
+    }
+
+    private static Integer bulanTelanjang(String pesan) {
+        Matcher matcher = Pattern.compile("^\\s*(\\d{1,2})\\s*(?:bulan)?\\s*$")
+                .matcher(normalisasiAngka(pesan));
         if (matcher.find()) {
             return Integer.parseInt(matcher.group(1));
         }
@@ -484,5 +625,6 @@ public class ChatService {
         private final Set<String> topik = new LinkedHashSet<>();
         private final Map<String, Object> fakta = new LinkedHashMap<>();
         private boolean pending;
+        private String menungguMode;
     }
 }

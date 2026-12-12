@@ -1,4 +1,5 @@
 import type { ChatResponse } from '../../types/api';
+import ContohPertanyaanCard from './ContohPertanyaanCard';
 import HasilCard from './HasilCard';
 import KlarifikasiCard from './KlarifikasiCard';
 import KetentuanCard from './KetentuanCard';
@@ -14,6 +15,8 @@ export default function ResponseCards({ payload, onPilih }: Props) {
       return <KetentuanCard payload={payload} />;
     case 'klarifikasi':
       return <KlarifikasiCard payload={payload} onPilih={onPilih} />;
+    case 'contoh':
+      return <ContohPertanyaanCard payload={payload} onPilih={onPilih} />;
     default:
       return null;
   }
