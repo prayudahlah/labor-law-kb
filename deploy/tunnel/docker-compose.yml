@@ -1,0 +1,44 @@
+name: lawkb-tunnel
+
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    image: labor-law-kb-backend:tunnel
+    env_file:
+      - .env
+    environment:
+      KB_ONTOLOGY_DIR: /app/ontology
+      KB_DATA_DIR: /app/data
+      KB_CALC_MODE: ${KB_CALC_MODE:-auto}
+    expose:
+      - "8080"
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 2.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ../../frontend
+    image: labor-law-kb-frontend:tunnel
+    ports:
+      - "127.0.0.1:3000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
