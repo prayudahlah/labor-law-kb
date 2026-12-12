@@ -176,19 +176,22 @@ ekstraksi di `docs/markdown/`.
 ## Jenis Dokumen
 
 KB memetakan peraturan ke jenis dokumen yang dapat disusun darinya
-(`reg:menghasilkanDokumen`). Daftar jenis dokumen ada di `data/dokumen.csv`,
-relasinya di `data/regulasi_dokumen.csv`.
+(`reg:menghasilkanDokumen`). Katalog lengkap ada di `data/dokumen.csv` dan
+`data/regulasi_dokumen.csv`.
+
+Mode Asistensi Dokumen hanya menampilkan kategori yang punya template otomatis.
+Daftar kategori diturunkan dari `GET /dokumen/templates`, bukan daftar terpisah:
 
 1. Peraturan Perusahaan
 2. Perjanjian Kerja Waktu Tertentu (PKWT)
 3. Perjanjian Kerja Waktu Tidak Tertentu (PKWTT)
-4. Perjanjian Kerja Sama Alih Daya
-5. Surat Perintah Lembur
-6. Slip Upah
-7. Surat Pemberitahuan PHK
-8. Surat Keterangan Cuti
-9. Rencana Penggunaan Tenaga Kerja Asing (RPTKA)
-10. Dokumen Pendaftaran Jaminan Sosial
+4. Pengupahan: Penetapan Upah dan Penyesuaian Upah
+5. Surat Cuti: Permohonan dan Persetujuan
+6. Surat PHK: Pemberitahuan dan Keputusan
+
+Totalnya enam kategori dan sembilan template otomatis. Preset lain tetap tersimpan
+di KB dan tersedia lewat retrieval API, tetapi tidak ditawarkan sebagai alur
+asistensi dokumen.
 
 Setiap norma dan parameter memiliki anotasi `ktn:tautanSumber` (halaman resmi
 peraturan). Bila tersedia URL PDF langsung, ditambahkan `ktn:tautanUnduh` dan
