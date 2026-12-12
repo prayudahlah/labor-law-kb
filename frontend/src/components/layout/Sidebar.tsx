@@ -1,4 +1,4 @@
-import { APP_NAME, SIDEBAR_TAGLINE } from '../../config/constants';
+import { APP_NAME_ACCENT, APP_NAME_MAIN, SIDEBAR_TAGLINE } from '../../config/constants';
 import { cx } from '../../lib/cx';
 import type { RecentsApi } from '../../hooks/useRecents';
 import { IconLogo, IconPlus } from '../common/icons';
@@ -51,7 +51,10 @@ export default function Sidebar({
             <IconLogo className="h-5 w-5" />
           </span>
           <div className="leading-tight">
-            <div className="text-[15px] font-semibold text-ink">{APP_NAME}</div>
+            <div className="text-[15px] font-semibold">
+              <span className="text-ink">{APP_NAME_MAIN}</span>
+              <span className="text-gold-text">{APP_NAME_ACCENT}</span>
+            </div>
             <div className="text-[11px] text-ink-muted">{SIDEBAR_TAGLINE}</div>
           </div>
         </div>

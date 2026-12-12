@@ -1,6 +1,8 @@
 /** Teks & label yang dipakai di banyak tempat. Ubah sekali di sini. */
 
-export const APP_NAME = 'LawKB';
+export const APP_NAME = 'LaborLawKB';
+export const APP_NAME_MAIN = 'LaborLaw';
+export const APP_NAME_ACCENT = 'KB';
 export const APP_TAGLINE = 'Expert System Hukum Ketenagakerjaan';
 
 /** Judul halaman sidebar di bawah logo. */
