@@ -37,6 +37,18 @@ export const FIELD_LABEL: Record<string, string> = {
   perempuan: 'Pekerja perempuan',
   sedangCutiMelahirkan: 'Sedang cuti melahirkan',
   cutiMelahirkanBulan: 'Lama cuti melahirkan (bulan)',
+  nama_pekerja: 'Nama pekerja',
+  nik_pekerja: 'NIK pekerja',
+  bentuk_hubungan_kerja: 'Status hubungan kerja',
+  upah_bulanan: 'Upah bulanan',
+  alasan_phk: 'Alasan PHK',
+  tanggal_pemberitahuan: 'Tanggal pemberitahuan rencana PHK',
+  tanggal_efektif: 'Tanggal PHK mulai berlaku',
+  prosedur_terkonfirmasi: 'Prosedur PHK',
+  persetujuan_terkonfirmasi: 'Persetujuan pihak berwenang',
+  jenis_cuti: 'Jenis cuti',
+  durasi_cuti: 'Durasi cuti',
+  sisa_cuti_sebelum: 'Sisa cuti tahunan',
 };
 
 /** Label nilai `peristiwa` cuti yang dikirim backend. */

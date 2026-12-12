@@ -1,4 +1,5 @@
 import type { DokumenFieldInfo, DokumenTemplateDetail } from '../types/api';
+import { labelPilihan as labelPilihanDasar } from './dokumen';
 
 function sama(kiri: unknown, kanan: unknown): boolean {
   if (typeof kiri === 'boolean' || typeof kanan === 'boolean') {
@@ -37,8 +38,11 @@ export function tampilField(
   field: DokumenFieldInfo,
   fakta: Record<string, unknown>,
 ): boolean {
-  const kondisional = field.wajibSaat && Object.keys(field.wajibSaat).length > 0;
-  return !kondisional || kondisiAktif(field.wajibSaat, fakta);
+  const syarat = field.tampilSaat && Object.keys(field.tampilSaat).length > 0
+    ? field.tampilSaat
+    : field.wajibSaat;
+  const kondisional = syarat && Object.keys(syarat).length > 0;
+  return !kondisional || kondisiAktif(syarat, fakta);
 }
 
 /** Konversi nilai form ke tipe yang diminta metadata backend. */
@@ -120,7 +124,7 @@ const GRUP: Record<string, GrupField> = {
   confirmation: {
     id: 'confirmation',
     judul: 'Konfirmasi',
-    deskripsi: 'Pernyataan administratif yang wajib dikonfirmasi.',
+    deskripsi: 'Centang hanya jika faktanya benar. Sistem tidak memverifikasi bukti.',
   },
   other: {
     id: 'other',
@@ -148,7 +152,7 @@ export function grupField(field: DokumenFieldInfo): GrupField {
   if (
     ['ketentuan_hari_libur', 'jabatan_dikecualikan_lembur', 'peraturan_lain'].includes(nama)
   ) return GRUP.policy;
-  if (['prosedur_terkonfirmasi', 'persetujuan_terkonfirmasi'].includes(nama) || field.harusSama !== undefined) {
+  if (['prosedur_terkonfirmasi', 'persetujuan_terkonfirmasi'].includes(nama) || (field.harusSama !== undefined && field.harusSama !== null)) {
     return GRUP.confirmation;
   }
   if (
@@ -170,16 +174,21 @@ export function kelompokkanField(fields: DokumenFieldInfo[]): Array<GrupField & 
 }
 
 const LABEL_OVERRIDE: Record<string, string> = {
-  upah_bulanan: 'Upah bulanan (dasar perhitungan)',
-  upah_bulanan_kia: 'Upah bulanan untuk cuti melahirkan',
+  upah_bulanan: 'Upah bulanan untuk menghitung',
+  upah_bulanan_kia: 'Upah bulanan selama cuti melahirkan',
   masa_kerja_bulan: 'Masa kerja',
-  bentuk_hubungan_kerja: 'Bentuk hubungan kerja',
-  alasan_phk: 'Alasan PHK',
-  prosedur_terkonfirmasi: 'Proses penyelesaian sudah dikonfirmasi',
-  persetujuan_terkonfirmasi: 'Persetujuan sudah dikonfirmasi',
-  kondisi_khusus_kia_terkonfirmasi: 'Kondisi khusus cuti melahirkan sudah dikonfirmasi',
+  bentuk_hubungan_kerja: 'Status hubungan kerja',
+  alasan_phk: 'Alasan pemutusan hubungan kerja (PHK)',
+  prosedur_terkonfirmasi: 'Prosedur PHK sudah saya pastikan',
+  persetujuan_terkonfirmasi: 'Persetujuan pihak berwenang sudah saya pastikan',
+  kondisi_khusus_kia_terkonfirmasi: 'Kondisi khusus perpanjangan cuti sudah saya pastikan',
+  perempuan: 'Pekerja berjenis kelamin perempuan',
   nik_pekerja: 'NIK pekerja',
-  sisa_cuti_sebelum: 'Saldo cuti tahunan sebelum pengajuan',
+  sisa_cuti_sebelum: 'Sisa cuti tahunan yang tersedia',
+  tanggal_pemberitahuan: 'Tanggal pemberitahuan rencana PHK',
+  tanggal_efektif: 'Tanggal PHK mulai berlaku',
+  uraian_dasar_final: 'Ringkasan proses penyelesaian',
+  tanggal_pembayaran_upah: 'Tanggal pembayaran upah setiap bulan',
 };
 
 export function labelField(field: DokumenFieldInfo): string {
@@ -187,19 +196,130 @@ export function labelField(field: DokumenFieldInfo): string {
 }
 
 const HELP_FIELD: Record<string, string> = {
-  masa_kerja_bulan: 'Bisa diisi dalam tahun dan bulan. Nilai dikirim sebagai total bulan.',
-  upah_bulanan: 'Dipakai untuk menghitung pesangon dan UPMK.',
+  masa_kerja_bulan: 'Isi dalam tahun dan bulan. Contoh: 10 tahun 0 bulan.',
+  upah_bulanan: 'Dipakai untuk menghitung pesangon dan UPMK. Isi upah bulanan sebelum potongan.',
   upah_bulanan_kia: 'Dipakai untuk menghitung upah selama cuti melahirkan.',
-  sisa_cuti_sebelum: 'Isi saldo cuti tahunan yang benar-benar tersedia.',
+  upah_pokok: 'Upah dasar sebelum tunjangan.',
+  tunjangan_tetap: 'Tunjangan yang dibayar tetap setiap bulan. Isi 0 bila tidak ada.',
+  tunjangan_tidak_tetap: 'Tunjangan yang besarannya berubah. Isi 0 bila tidak ada.',
+  tanggal_pembayaran_upah: 'Isi tanggal 1 sampai 31.',
+  masa_percobaan_bulan: 'Isi 0 bila tidak ada masa percobaan.',
+  usia_pensiun: 'Usia pensiun yang disepakati dalam perjanjian.',
+  unit_lokasi_kerja: 'Contoh: Kantor Pusat atau Cabang Surakarta.',
+  uraian_pekerjaan: 'Tuliskan tugas utama pekerja secara singkat.',
+  kota_penyelesaian_sengketa: 'Kota atau kabupaten tempat sengketa akan diselesaikan.',
+  nomor_surat: 'Contoh: 001/PHK/2026. Sesuaikan dengan penomoran perusahaan.',
+  nomor_peraturan: 'Contoh: 001/PP/2026.',
+  nomor_perjanjian: 'Contoh: 001/PKWT/2026.',
+  tempat: 'Kota atau kabupaten tempat surat dibuat.',
+  sisa_cuti_sebelum: 'Isi saldo cuti tahunan yang benar-benar tersedia, dalam hari kerja.',
+  jenis_cuti: 'Pilihan ini menentukan pemeriksaan hak dan dasar hukum yang dipakai.',
+  durasi_cuti: 'Isi jumlah hari kerja atau bulan sesuai jenis cuti.',
   perempuan: 'Diperlukan untuk cuti haid atau keguguran.',
-  kondisi_khusus_kia_terkonfirmasi: 'Diperlukan bila durasi cuti melahirkan lebih dari 3 bulan.',
-  prosedur_terkonfirmasi: 'Dokumen keputusan hanya dibuat setelah prosedur dikonfirmasi.',
-  persetujuan_terkonfirmasi: 'Dokumen persetujuan hanya dibuat setelah pihak berwenang menyetujui.',
-  alasan_phk: 'Pilih alasan yang didukung perhitungan pesangon.',
+  kondisi_khusus_kia_terkonfirmasi: 'Centang hanya bila kondisi khusus perpanjangan cuti melahirkan sudah dipastikan.',
+  prosedur_terkonfirmasi: 'Centang hanya bila pemberitahuan, perundingan, dan proses penyelesaian sudah benar-benar dilakukan. Sistem tidak memverifikasi bukti.',
+  persetujuan_terkonfirmasi: 'Centang hanya bila pihak berwenang sudah menyetujui permohonan ini.',
+  alasan_phk: 'Pilih alasan yang paling sesuai dengan kondisi sebenarnya. Pilihan ini memengaruhi hak dan perhitungan.',
+  bentuk_hubungan_kerja: 'Pilih status pekerja yang sebenarnya. Surat PHK otomatis saat ini hanya tersedia untuk karyawan tetap (PKWTT).',
+  tanggal_pemberitahuan: 'Tanggal perusahaan menyampaikan rencana PHK. Tidak boleh setelah tanggal berlaku.',
+  tanggal_efektif: 'Tanggal hubungan kerja berakhir.',
+  uraian_dasar_final: 'Ringkas proses yang benar-benar terjadi, misalnya perundingan bipartit.',
+  ketentuan_hari_libur: 'Tuliskan hari libur resmi dan cuti bersama yang berlaku di perusahaan.',
+  jabatan_dikecualikan_lembur: 'Tuliskan jabatan yang tidak mendapat lembur, atau "Tidak ada".',
+  masa_berlaku: 'Contoh: 2 tahun sejak tanggal berlaku.',
+  tanggal_masuk_kembali: 'Tanggal pekerja diperkirakan masuk kembali.',
+  nik_pekerja: 'Nomor induk kependudukan, bukan nomor kartu BPJS.',
 };
 
 export function helpField(field: DokumenFieldInfo): string | undefined {
+  if (field.bantuan?.trim()) return field.bantuan;
   return HELP_FIELD[field.nama];
+}
+
+const PLACEHOLDER_FIELD: Record<string, string> = {
+  nama_perusahaan: 'PT Contoh Sejahtera',
+  alamat_perusahaan: 'Jalan, nomor, kota',
+  kontak_perusahaan: 'Nomor telepon atau email',
+  nama_penandatangan: 'Nama lengkap penandatangan',
+  jabatan_penandatangan: 'Direktur / Manajer SDM',
+  nama_pekerja: 'Nama lengkap pekerja',
+  nik_pekerja: '16 digit NIK',
+  jabatan_pekerja: 'Staf Administrasi',
+  alamat_pekerja: 'Alamat lengkap pekerja',
+  departemen: 'SDM dan Umum',
+  nomor_surat: '001/PHK/2026',
+  nomor_peraturan: '001/PP/2026',
+  nomor_perjanjian: '001/PKWT/2026',
+  tempat: 'Surakarta',
+  unit_lokasi_kerja: 'Kantor Pusat',
+  uraian_pekerjaan: 'Tugas utama pekerja',
+  kota_penyelesaian_sengketa: 'Surakarta',
+  masa_berlaku: '2 tahun',
+  ketentuan_hari_libur: 'Hari libur resmi dan cuti bersama',
+  jabatan_dikecualikan_lembur: 'Manajer dan Kepala Bagian',
+  nama_atasan: 'Nama atasan langsung',
+  jabatan_atasan: 'Manajer SDM',
+  alasan_cuti: 'Contoh: keperluan keluarga',
+  uraian_dasar_final: 'Contoh: perundingan bipartit telah dilaksanakan.',
+  sisa_cuti_sebelum: '8',
+  durasi_cuti: '5',
+  tanggal_pembayaran_upah: '25',
+  masa_percobaan_bulan: '3',
+  usia_pensiun: '58',
+};
+
+export function placeholderField(field: DokumenFieldInfo): string | undefined {
+  return field.placeholder?.trim() || PLACEHOLDER_FIELD[field.nama] || field.contoh?.trim();
+}
+
+const LABEL_PILIHAN: Record<string, Record<string, string>> = {
+  bentuk_hubungan_kerja: {
+    PKWTT: 'Karyawan tetap (PKWTT)',
+    PKWT: 'Karyawan kontrak (PKWT)',
+  },
+  jenis_cuti: {
+    tahunan: 'Cuti tahunan',
+    haid: 'Cuti haid',
+    keguguran: 'Cuti keguguran',
+    menikah: 'Cuti menikah',
+    keluarga_2_hari: 'Cuti keluarga 2 hari',
+    kematian_serumah: 'Cuti kematian anggota serumah',
+    melahirkan: 'Cuti melahirkan',
+  },
+  alasan_phk: {
+    EfisiensiRugi: 'Efisiensi karena perusahaan rugi',
+    EfisiensiMencegahRugi: 'Efisiensi untuk mencegah kerugian',
+    MengundurkanDiri: 'Pekerja mengundurkan diri',
+    Pensiun: 'Pensiun',
+    MeninggalDunia: 'Pekerja meninggal dunia',
+    Pailit: 'Perusahaan pailit',
+    Mangkir: 'Pekerja mangkir',
+    PelanggaranSP: 'Pelanggaran surat peringatan',
+  },
+};
+
+export function labelPilihanField(field: DokumenFieldInfo, value: string): string {
+  return field.labelPilihan?.[value] ?? LABEL_PILIHAN[field.nama]?.[value] ?? labelPilihanDasar(value);
+}
+
+const DESKRIPSI_PILIHAN: Record<string, Record<string, string>> = {
+  jenis_cuti: {
+    tahunan: 'Cuti tahunan berbayar setelah memenuhi masa kerja.',
+    haid: 'Untuk pekerja perempuan pada hari pertama dan kedua haid.',
+    keguguran: 'Cuti karena keguguran.',
+    menikah: 'Cuti karena pernikahan pekerja.',
+    keluarga_2_hari: 'Untuk peristiwa keluarga tertentu.',
+    kematian_serumah: 'Untuk kematian anggota keluarga serumah.',
+    melahirkan: 'Cuti melahirkan, termasuk kemungkinan perpanjangan.',
+  },
+  bentuk_hubungan_kerja: {
+    PKWTT: 'Hubungan kerja tanpa batas waktu.',
+    PKWT: 'Hubungan kerja dengan jangka waktu tertentu.',
+  },
+};
+
+export function deskripsiPilihanField(field: DokumenFieldInfo, value: string): string | undefined {
+  return field.deskripsiPilihan?.[value] ?? DESKRIPSI_PILIHAN[field.nama]?.[value];
 }
 
 export function formatRupiahInput(nilai: unknown): string {

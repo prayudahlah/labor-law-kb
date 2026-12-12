@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { pesanGalat, pesanValidasi } from '../lib/galat';
+
 import {
   daftarDokumen,
   daftarTemplate,
@@ -7,7 +9,7 @@ import {
   ketentuanDokumen,
   susunDokumen,
 } from '../services/dokumenService';
-import { faktaTerpilih, kunciFakta } from '../lib/dokumenForm';
+import { faktaTerpilih, kunciFakta, labelField } from '../lib/dokumenForm';
 import {
   buatModel,
   serialisasiMarkdown,
@@ -20,23 +22,6 @@ import type {
   DokumenTemplateDetail,
   DokumenTemplateRingkas,
 } from '../types/api';
-
-/** Ambil `detail` dari galat backend (bentuk FastAPI/Spring yang sama). */
-function pesanGalat(err: unknown): string {
-  const e = err as { message?: string; detail?: unknown } | null;
-  if (e && typeof e.detail === 'string' && e.detail.trim()) return e.detail;
-  if (e && Array.isArray(e.detail)) {
-    const pesan = e.detail
-      .map((item) =>
-        item && typeof item === 'object' && 'msg' in item
-          ? String((item as { msg?: unknown }).msg ?? '')
-          : '',
-      )
-      .filter(Boolean);
-    if (pesan.length > 0) return pesan.join('; ');
-  }
-  return e?.message ?? 'Terjadi kesalahan.';
-}
 
 /**
  * State mode Asistensi Dokumen: preset ontology, varian template, rujukan
@@ -409,7 +394,10 @@ export function useDokumen() {
               const msg = (item as { msg?: unknown }).msg;
               if (!Array.isArray(loc) || typeof msg !== 'string') continue;
               const field = [...loc].reverse().find((bagian) => typeof bagian === 'string');
-              if (typeof field === 'string') peta[field] = msg;
+              if (typeof field === 'string') {
+                const info = templateDetail?.fields.find((item) => item.nama === field);
+                peta[field] = pesanValidasi(msg, info ? labelField(info) : '');
+              }
             }
             setFieldErrors(peta);
           }

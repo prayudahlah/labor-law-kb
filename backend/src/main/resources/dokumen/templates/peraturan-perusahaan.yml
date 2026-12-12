@@ -11,26 +11,31 @@ fields:
 - nama: nama_perusahaan
   label: Nama perusahaan
   type: text
+  placeholder: PT Contoh Sejahtera
   source: user
   required: true
 - nama: nama_penandatangan
   label: Nama penandatangan
   type: text
+  placeholder: Nama lengkap penandatangan
   source: user
   required: true
 - nama: jabatan_penandatangan
   label: Jabatan penandatangan
   type: text
+  placeholder: Direktur / Manajer SDM
   source: user
   required: true
 - nama: nomor_peraturan
   label: Nomor peraturan
   type: text
+  placeholder: 001/PP/2026
   source: user
   required: true
 - nama: tanggal_berlaku
-  label: Tanggal berlaku
+  label: Tanggal mulai berlaku
   type: date
+  help_text: Tanggal peraturan perusahaan mulai berlaku.
   source: user
   required: true
 - nama: jam_mulai
@@ -46,31 +51,39 @@ fields:
 - nama: ketentuan_hari_libur
   label: Ketentuan hari libur
   type: textarea
+  placeholder: Hari libur resmi dan cuti bersama
+  help_text: Tuliskan hari libur resmi dan cuti bersama yang berlaku di perusahaan.
   source: user
   required: true
 - nama: jabatan_dikecualikan_lembur
-  label: Jabatan dikecualikan dari lembur (atau tidak ada)
+  label: Jabatan yang dikecualikan dari lembur
   type: textarea
+  placeholder: Manajer dan Kepala Bagian
+  help_text: Tuliskan jabatan yang tidak mendapat lembur, atau "Tidak ada".
   source: user
   required: true
 - nama: peraturan_lain
-  label: Tata tertib tambahan
+  label: Tata tertib tambahan (opsional)
   type: textarea
   source: user
   required: false
 - nama: masa_berlaku
   label: Masa berlaku peraturan
   type: text
+  placeholder: 2 tahun
+  help_text: 'Contoh: 2 tahun sejak tanggal berlaku.'
   source: user
   required: true
 - nama: tempat
-  label: Kota / kabupaten
+  label: Kota atau kabupaten
   type: text
+  placeholder: Surakarta
   source: user
   required: true
 - nama: tanggal_pengesahan
   label: Tanggal pengesahan
   type: date
+  help_text: Tanggal peraturan perusahaan disahkan.
   source: user
   required: true
 values: []

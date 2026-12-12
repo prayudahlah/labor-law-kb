@@ -10,10 +10,16 @@ public record DokumenFieldInfo(
         String tipe,
         boolean wajib,
         Map<String, Object> wajibSaat,
+        Map<String, Object> tampilSaat,
         Object harusSama,
         Object minimum,
         Object maximum,
         Object minimumEksklusif,
         List<String> pilihan,
-        String format) {
+        String format,
+        String bantuan,
+        String placeholder,
+        String contoh,
+        Map<String, String> labelPilihan,
+        Map<String, String> deskripsiPilihan) {
 }

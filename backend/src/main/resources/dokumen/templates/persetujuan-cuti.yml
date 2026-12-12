@@ -34,13 +34,16 @@ fields:
   source: user
   required: true
 - nama: nama_pekerja
-  label: Nama pekerja
+  label: Nama lengkap pekerja
   type: text
+  placeholder: Nama lengkap pekerja
   source: user
   required: true
 - nama: nik_pekerja
   label: NIK pekerja
   type: text
+  placeholder: 16 digit NIK
+  help_text: Nomor induk kependudukan, bukan nomor kartu BPJS.
   source: user
   required: true
 - nama: jabatan_pekerja
@@ -56,11 +59,15 @@ fields:
 - nama: nomor_surat
   label: Nomor surat
   type: text
+  placeholder: 003/CUTI/2026
+  help_text: Sesuaikan dengan penomoran surat perusahaan.
   source: user
   required: true
 - nama: tempat
-  label: Kota / kabupaten
+  label: Kota atau kabupaten
   type: text
+  placeholder: Surakarta
+  help_text: Kota atau kabupaten tempat surat dibuat.
   source: user
   required: true
 - nama: tanggal_surat
@@ -79,6 +86,7 @@ fields:
   type: select
   source: user
   required: true
+  help_text: Pilihan ini menentukan pemeriksaan hak dan dasar hukum yang dipakai.
   options:
   - tahunan
   - haid
@@ -87,6 +95,22 @@ fields:
   - keluarga_2_hari
   - kematian_serumah
   - melahirkan
+  option_labels:
+    tahunan: Cuti tahunan
+    haid: Cuti haid
+    keguguran: Cuti keguguran
+    menikah: Cuti menikah
+    keluarga_2_hari: Cuti keluarga 2 hari
+    kematian_serumah: Cuti kematian anggota serumah
+    melahirkan: Cuti melahirkan
+  option_descriptions:
+    tahunan: Cuti tahunan berbayar setelah memenuhi masa kerja.
+    haid: Untuk pekerja perempuan pada hari pertama dan kedua haid.
+    keguguran: Cuti karena keguguran.
+    menikah: Cuti karena pernikahan pekerja.
+    keluarga_2_hari: Untuk peristiwa keluarga tertentu.
+    kematian_serumah: Untuk kematian anggota keluarga serumah.
+    melahirkan: Cuti melahirkan, termasuk kemungkinan perpanjangan.
 - nama: tanggal_mulai
   label: Tanggal mulai cuti
   type: date
@@ -100,12 +124,15 @@ fields:
 - nama: durasi_cuti
   label: Durasi yang diajukan
   type: decimal
+  help_text: Isi jumlah hari kerja atau bulan sesuai jenis cuti.
+  placeholder: '5'
   source: user
   required: true
   exclusive_minimum: 0
 - nama: sisa_cuti_sebelum
-  label: Saldo cuti tahunan aktual (hari kerja)
+  label: Sisa cuti tahunan yang tersedia
   type: integer
+  help_text: Isi saldo cuti tahunan yang benar-benar tersedia, dalam hari kerja.
   source: user
   required: false
   minimum: 0
@@ -113,8 +140,9 @@ fields:
     field: jenis_cuti
     equals: tahunan
 - nama: perempuan
-  label: Konfirmasi fakta yang dibutuhkan untuk cuti haid/keguguran
+  label: Pekerja berjenis kelamin perempuan
   type: boolean
+  help_text: Diperlukan untuk cuti haid atau keguguran.
   source: user
   required: false
   required_when:
@@ -123,8 +151,9 @@ fields:
     - haid
     - keguguran
 - nama: upah_bulanan_kia
-  label: Upah bulanan untuk perhitungan KIA
+  label: Upah bulanan selama cuti melahirkan
   type: decimal
+  help_text: Dipakai untuk menghitung upah selama cuti melahirkan.
   source: user
   required: false
   exclusive_minimum: 0
@@ -133,18 +162,24 @@ fields:
     field: jenis_cuti
     equals: melahirkan
 - nama: kondisi_khusus_kia_terkonfirmasi
-  label: Kondisi khusus untuk perpanjangan cuti telah dikonfirmasi
+  label: Kondisi khusus perpanjangan cuti sudah saya pastikan
   type: boolean
   source: user
   required: false
+  help_text: Centang hanya bila kondisi khusus perpanjangan cuti melahirkan sudah dipastikan.
+  show_when:
+    field: jenis_cuti
+    equals: melahirkan
 - nama: tanggal_masuk_kembali
   label: Tanggal kembali bekerja
   type: date
+  help_text: Tanggal pekerja diperkirakan masuk kembali.
   source: user
   required: true
 - nama: persetujuan_terkonfirmasi
-  label: Persetujuan oleh pihak berwenang telah dikonfirmasi
+  label: Persetujuan pihak berwenang sudah saya pastikan
   type: boolean
+  help_text: Centang hanya bila pihak berwenang sudah menyetujui permohonan ini. Sistem tidak memverifikasi persetujuan.
   source: user
   required: true
   must_equal: true

@@ -28,13 +28,19 @@ public record DokumenTemplate(
             String tipe,
             boolean wajib,
             Map<String, Object> wajibSaat,
+            Map<String, Object> tampilSaat,
             Object harusSama,
             BigDecimal minimum,
             BigDecimal maximum,
             BigDecimal minimumEksklusif,
             List<String> pilihan,
             String sumberPilihan,
-            String format) {
+            String format,
+            String bantuan,
+            String placeholder,
+            String contoh,
+            Map<String, String> labelPilihan,
+            Map<String, String> deskripsiPilihan) {
     }
 
     public record ValueSpec(

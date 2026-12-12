@@ -79,12 +79,18 @@ export interface DokumenFieldInfo {
   tipe: string;
   wajib: boolean;
   wajibSaat?: Record<string, unknown> | null;
+  tampilSaat?: Record<string, unknown> | null;
   harusSama?: unknown;
   minimum?: number | null;
   maximum?: number | null;
   minimumEksklusif?: number | null;
   pilihan: string[];
   format?: string | null;
+  bantuan?: string | null;
+  placeholder?: string | null;
+  contoh?: string | null;
+  labelPilihan?: Record<string, string> | null;
+  deskripsiPilihan?: Record<string, string> | null;
 }
 
 export interface DokumenBagianInfo {

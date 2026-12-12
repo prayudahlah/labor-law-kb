@@ -92,12 +92,18 @@ public class DokumenService {
                         field.tipe(),
                         field.wajib(),
                         field.wajibSaat(),
+                        field.tampilSaat(),
                         field.harusSama(),
                         field.minimum(),
                         field.maximum(),
                         field.minimumEksklusif(),
                         pilihan(field),
-                        field.format()))
+                        field.format(),
+                        field.bantuan(),
+                        field.placeholder(),
+                        field.contoh(),
+                        field.labelPilihan(),
+                        field.deskripsiPilihan()))
                 .toList();
         List<DokumenBagianInfo> bagian = template.bagian().stream()
                 .map(item -> new DokumenBagianInfo(

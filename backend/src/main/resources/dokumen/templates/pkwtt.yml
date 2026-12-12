@@ -11,46 +11,56 @@ fields:
 - nama: nama_perusahaan
   label: Nama perusahaan
   type: text
+  placeholder: PT Contoh Sejahtera
   source: user
   required: true
 - nama: alamat_perusahaan
   label: Alamat perusahaan
   type: textarea
+  placeholder: Jalan, nomor, kota
   source: user
   required: true
 - nama: nama_penandatangan
   label: Nama penandatangan
   type: text
+  placeholder: Nama lengkap penandatangan
   source: user
   required: true
 - nama: jabatan_penandatangan
   label: Jabatan penandatangan
   type: text
+  placeholder: Direktur / Manajer SDM
   source: user
   required: true
 - nama: nama_pekerja
-  label: Nama pekerja
+  label: Nama lengkap pekerja
   type: text
+  placeholder: Nama lengkap pekerja
   source: user
   required: true
 - nama: nik_pekerja
   label: NIK pekerja
   type: text
+  placeholder: 16 digit NIK
+  help_text: Nomor induk kependudukan, bukan nomor kartu BPJS.
   source: user
   required: true
 - nama: alamat_pekerja
   label: Alamat pekerja
   type: textarea
+  placeholder: Alamat lengkap pekerja
   source: user
   required: true
 - nama: jabatan_pekerja
   label: Jabatan pekerja
   type: text
+  placeholder: Staf Administrasi
   source: user
   required: true
 - nama: nomor_perjanjian
   label: Nomor perjanjian
   type: text
+  placeholder: 001/PKWT/2026
   source: user
   required: true
 - nama: tanggal_perjanjian
@@ -59,23 +69,28 @@ fields:
   source: user
   required: true
 - nama: tempat
-  label: Kota / kabupaten
+  label: Kota atau kabupaten
   type: text
+  placeholder: Surakarta
   source: user
   required: true
 - nama: unit_lokasi_kerja
-  label: Unit / lokasi kerja
+  label: Unit atau lokasi kerja
   type: text
+  placeholder: Kantor Pusat
+  help_text: Tempat pekerja akan ditugaskan.
   source: user
   required: true
 - nama: uraian_pekerjaan
   label: Uraian pekerjaan
   type: textarea
+  placeholder: Tugas utama pekerja
   source: user
   required: true
 - nama: upah_pokok
   label: Upah pokok
   type: decimal
+  help_text: Upah dasar sebelum tunjangan.
   source: user
   required: true
   minimum: 0
@@ -83,6 +98,7 @@ fields:
 - nama: tunjangan_tetap
   label: Tunjangan tetap
   type: decimal
+  help_text: Tunjangan yang dibayar tetap setiap bulan. Isi 0 bila tidak ada.
   source: user
   required: true
   minimum: 0
@@ -90,13 +106,16 @@ fields:
 - nama: tunjangan_tidak_tetap
   label: Tunjangan tidak tetap
   type: decimal
+  help_text: Tunjangan yang besarannya berubah. Isi 0 bila tidak ada.
   source: user
   required: true
   minimum: 0
   format: idr
 - nama: tanggal_pembayaran_upah
-  label: Tanggal pembayaran setiap bulan
+  label: Tanggal pembayaran upah setiap bulan
   type: integer
+  help_text: Isi tanggal 1 sampai 31.
+  placeholder: '25'
   source: user
   required: true
   minimum: 1
@@ -114,6 +133,8 @@ fields:
 - nama: kota_penyelesaian_sengketa
   label: Kota penyelesaian sengketa
   type: text
+  placeholder: Surakarta
+  help_text: Kota atau kabupaten tempat sengketa akan diselesaikan.
   source: user
   required: true
 - nama: tanggal_mulai_kerja
@@ -122,14 +143,16 @@ fields:
   source: user
   required: true
 - nama: masa_percobaan_bulan
-  label: Masa percobaan (0 jika tidak ada)
+  label: Masa percobaan (bulan)
   type: integer
+  help_text: Isi 0 bila tidak ada masa percobaan.
   source: user
   required: true
   minimum: 0
 - nama: usia_pensiun
   label: Usia pensiun menurut perjanjian
   type: integer
+  help_text: Usia pensiun yang disepakati dalam perjanjian.
   source: user
   required: true
   minimum: 1

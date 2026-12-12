@@ -114,6 +114,27 @@ class DokumenControllerTest {
     }
 
     @Test
+    void metadataPenyajianManusiawi() throws Exception {
+        mockMvc.perform(get("/dokumen/templates/keputusan_phk"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields[?(@.nama=='bentuk_hubungan_kerja')].label",
+                        hasItem("Status hubungan kerja")))
+                .andExpect(jsonPath("$.fields[?(@.nama=='bentuk_hubungan_kerja')].labelPilihan.PKWTT",
+                        hasItem("Karyawan tetap (PKWTT)")))
+                .andExpect(jsonPath("$.fields[?(@.nama=='bentuk_hubungan_kerja')].bantuan",
+                        hasItem(containsString("hanya tersedia untuk karyawan tetap"))));
+
+        mockMvc.perform(get("/dokumen/templates/permohonan_cuti"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields[?(@.nama=='kondisi_khusus_kia_terkonfirmasi')].tampilSaat.equals",
+                        hasItem("melahirkan")))
+                .andExpect(jsonPath("$.fields[?(@.nama=='kondisi_khusus_kia_terkonfirmasi')].wajibSaat",
+                        hasItem(java.util.Map.of())))
+                .andExpect(jsonPath("$.fields[?(@.nama=='jenis_cuti')].labelPilihan.tahunan",
+                        hasItem("Cuti tahunan")));
+    }
+
+    @Test
     void metadataPhk() throws Exception {
         mockMvc.perform(get("/dokumen/templates/keputusan_phk"))
                 .andExpect(status().isOk())

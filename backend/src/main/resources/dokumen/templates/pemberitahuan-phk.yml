@@ -34,8 +34,9 @@ fields:
   source: user
   required: true
 - nama: nama_pekerja
-  label: Nama pekerja
+  label: Nama lengkap pekerja
   type: text
+  placeholder: Nama lengkap pekerja
   source: user
   required: true
 - nama: jabatan_pekerja
@@ -51,11 +52,15 @@ fields:
 - nama: nomor_surat
   label: Nomor surat
   type: text
+  placeholder: 001/PHK/2026
+  help_text: Sesuaikan dengan penomoran surat perusahaan.
   source: user
   required: true
 - nama: tempat
-  label: Kota / kabupaten
+  label: Kota atau kabupaten
   type: text
+  placeholder: Surakarta
+  help_text: Kota atau kabupaten tempat surat dibuat.
   source: user
   required: true
 - nama: tanggal_surat
@@ -70,31 +75,38 @@ fields:
   required: true
   minimum: 0
 - nama: upah_bulanan
-  label: Dasar upah bulanan untuk inferensi
+  label: Upah bulanan untuk menghitung
   type: decimal
+  help_text: Dipakai untuk menghitung pesangon dan UPMK. Isi upah bulanan sebelum potongan.
   source: user
   required: true
   minimum: 0
   format: idr
   exclusive_minimum: 0
 - nama: bentuk_hubungan_kerja
-  label: Bentuk hubungan kerja
+  label: Status hubungan kerja
   type: select
   source: user
   required: true
+  help_text: Pilih status pekerja yang sebenarnya. Surat PHK otomatis saat ini hanya tersedia untuk karyawan tetap (PKWTT).
   options:
   - PKWTT
   - PKWT
+  option_labels:
+    PKWTT: Karyawan tetap (PKWTT)
+    PKWT: Karyawan kontrak (PKWT)
 - nama: alasan_phk
-  label: Alasan PHK
+  label: Alasan pemutusan hubungan kerja (PHK)
   type: select
+  help_text: Pilih alasan yang paling sesuai dengan kondisi sebenarnya. Pilihan ini memengaruhi hak dan perhitungan.
   source: user
   required: true
   options_source: ontology:AlasanPHK
   review: Hanya individu alasan yang didukung calculation provider; bukan seluruh kelas AlasanPHK.
 - nama: tanggal_efektif
-  label: Tanggal efektif PHK
+  label: Tanggal PHK mulai berlaku
   type: date
+  help_text: Tanggal hubungan kerja berakhir.
   source: user
   required: true
 values:

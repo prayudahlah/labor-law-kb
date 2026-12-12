@@ -132,13 +132,21 @@ public class TemplateRegistry {
                     teks(data.get("type")),
                     bool(data.get("required")),
                     map(data.get("required_when")),
+                    map(data.get("show_when")),
                     data.get("must_equal"),
                     desimal(data.get("minimum")),
                     desimal(data.get("maximum")),
                     desimal(data.get("exclusive_minimum")),
                     teksList(data.get("options")),
                     teks(data.get("options_source")),
-                    teks(data.get("format")));
+                    teks(data.get("format")),
+                    teks(data.get("help_text")).isBlank()
+                            ? teks(data.get("help"))
+                            : teks(data.get("help_text")),
+                    teks(data.get("placeholder")),
+                    teks(data.get("example")),
+                    petaTeks(data.get("option_labels")),
+                    petaTeks(data.get("option_descriptions")));
             if (field.nama().isBlank()) {
                 gagal(berkas, "field tanpa nama");
             }
@@ -153,6 +161,7 @@ public class TemplateRegistry {
                 gagal(berkas, "options_source tidak didukung: " + field.sumberPilihan());
             }
             validasiKondisi(field.wajibSaat(), berkas, "required_when " + field.nama());
+            validasiKondisi(field.tampilSaat(), berkas, "show_when " + field.nama());
             fields.add(field);
         }
 

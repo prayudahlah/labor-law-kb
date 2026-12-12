@@ -1,12 +1,16 @@
+import { useEffect } from 'react';
+
 import { cx } from '../../lib/cx';
-import { labelPilihan } from '../../lib/dokumen';
 import {
   bulanDariTahunBulan,
+  deskripsiPilihanField,
   formatRupiahInput,
   helpField,
   kelompokkanField,
   labelField,
+  labelPilihanField,
   parseRupiahInput,
+  placeholderField,
   tahunBulanDariBulan,
   tampilField,
   wajibAktif,
@@ -48,15 +52,21 @@ function TenureInput({
   nilai,
   onUbah,
   disabled,
+  salah,
 }: {
   field: DokumenFieldInfo;
   nilai: unknown;
   onUbah: (nama: string, nilai: unknown) => void;
   disabled: boolean;
+  salah?: boolean;
 }) {
   const { tahun, bulan } = tahunBulanDariBulan(nilai);
+  const kelas = cx(
+    'rounded-lg border bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none focus:border-navy-light',
+    salah ? 'border-danger bg-danger-soft' : 'border-line-strong',
+  );
   return (
-    <div className="grid grid-cols-2 gap-1.5">
+    <div id={`dok-${field.nama}`} className="grid grid-cols-2 gap-1.5">
       <label className="flex flex-col gap-0.5">
         <span className="text-[10px] text-ink-muted">Tahun</span>
         <input
@@ -67,7 +77,8 @@ function TenureInput({
           onChange={(event) =>
             onUbah(field.nama, bulanDariTahunBulan(event.target.value, bulan))
           }
-          className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none focus:border-navy-light"
+          className={kelas}
+          aria-invalid={salah ? true : undefined}
         />
       </label>
       <label className="flex flex-col gap-0.5">
@@ -81,7 +92,8 @@ function TenureInput({
           onChange={(event) =>
             onUbah(field.nama, bulanDariTahunBulan(tahun, event.target.value))
           }
-          className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none focus:border-navy-light"
+          className={kelas}
+          aria-invalid={salah ? true : undefined}
         />
       </label>
     </div>
@@ -106,9 +118,35 @@ export default function DokumenFaktaForm({
   const grup = kelompokkanField(fields).filter((item) =>
     item.fields.some((field) => tampilField(field, fakta)),
   );
+  const adaStatusKerja = fields.some((field) => field.nama === 'bentuk_hubungan_kerja');
+  const statusKerja = String(fakta.bentuk_hubungan_kerja ?? '');
+  const pkwtBelumDidukung = adaStatusKerja && statusKerja === 'PKWT';
+
+  useEffect(() => {
+    const pertama = Object.keys(fieldErrors)[0];
+    if (!pertama) return;
+    const elemen = document.getElementById(`dok-${pertama}`);
+    if (!elemen) return;
+    elemen.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const input = elemen.querySelector('input, textarea, select') as
+      | HTMLInputElement
+      | HTMLTextAreaElement
+      | HTMLSelectElement
+      | null;
+    input?.focus({ preventScroll: true });
+  }, [fieldErrors]);
 
   return (
     <div className="space-y-3">
+      {adaStatusKerja && (
+        <div className="rounded-xl border border-navy-soft bg-navy-soft/50 px-3 py-2 text-[11px] leading-5 text-navy">
+          <span className="font-semibold">Cakupan surat PHK otomatis. </span>
+          Saat ini hanya tersedia untuk karyawan tetap (PKWTT). Untuk karyawan
+          kontrak (PKWT), hak terkait PHK tetap ada, tetapi draf otomatis belum
+          tersedia.
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-[13px] font-semibold text-ink">Isi data dokumen</h3>
@@ -152,10 +190,11 @@ export default function DokumenFaktaForm({
 
       {grup.map((item) => {
         const adaWajib = item.fields.some((field) => wajibAktif(field, fakta));
+        const adaError = item.fields.some((field) => Boolean(fieldErrors[field.nama]));
         return (
           <details
             key={item.id}
-            open={adaWajib || item.id === 'company'}
+            open={adaWajib || adaError || item.id === 'company'}
             className="rounded-xl border border-line bg-surface"
           >
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2">
@@ -196,20 +235,28 @@ export default function DokumenFaktaForm({
                     >
                       <span className="text-[11px] font-medium text-ink">
                         {labelField(field)}
-                        {wajib ? ' *' : ''}
+                        {wajib ? ' *' : ' (opsional)'}
                         {field.format === 'idr' ? ' (Rp)' : ''}
                       </span>
 
                       {field.nama === 'masa_kerja_bulan' ? (
-                        <TenureInput field={field} nilai={nilai} onUbah={onUbah} disabled={loading} />
+                        <TenureInput
+                          field={field}
+                          nilai={nilai}
+                          onUbah={onUbah}
+                          disabled={loading}
+                          salah={Boolean(salah)}
+                        />
                       ) : field.tipe === 'textarea' ? (
                         <textarea
                           id={id}
                           value={teksNilai(nilai)}
                           onChange={(event) => onUbah(field.nama, event.target.value)}
-                          rows={2}
+                          rows={3}
                           disabled={loading}
-                          className={cx(kelas, 'min-h-[48px] resize-y')}
+                          placeholder={placeholderField(field)}
+                          aria-invalid={salah ? true : undefined}
+                          className={cx(kelas, 'min-h-[64px] resize-y')}
                         />
                       ) : field.tipe === 'select' ? (
                         <select
@@ -217,12 +264,13 @@ export default function DokumenFaktaForm({
                           value={teksNilai(nilai)}
                           onChange={(event) => onUbah(field.nama, event.target.value)}
                           disabled={loading}
+                          aria-invalid={salah ? true : undefined}
                           className={kelas}
                         >
                           <option value="">Pilih…</option>
                           {field.pilihan.map((pilihan) => (
                             <option key={pilihan} value={pilihan}>
-                              {labelPilihan(pilihan)}
+                              {labelPilihanField(field, pilihan)}
                             </option>
                           ))}
                         </select>
@@ -261,6 +309,7 @@ export default function DokumenFaktaForm({
                           }
                           min={batasBawah(field)}
                           max={field.maximum ?? undefined}
+                          placeholder={placeholderField(field)}
                           value={
                             field.format === 'idr'
                               ? formatRupiahInput(nilai)
@@ -275,17 +324,18 @@ export default function DokumenFaktaForm({
                             )
                           }
                           disabled={loading}
+                          aria-invalid={salah ? true : undefined}
                           className={kelas}
                         />
                       )}
 
+                      {field.tipe === 'select' && nilai !== undefined && nilai !== null && nilai !== '' && (
+                        <span className="text-[10px] leading-4 text-ink-muted">
+                          {deskripsiPilihanField(field, String(nilai))}
+                        </span>
+                      )}
                       {bantuan && (
                         <span className="text-[10px] leading-4 text-ink-muted">{bantuan}</span>
-                      )}
-                      {field.harusSama !== undefined && field.harusSama !== null && (
-                        <span className="text-[10px] text-ink-muted">
-                          Wajib dikonfirmasi sebelum dokumen dibuat.
-                        </span>
                       )}
                       {salah && (
                         <span className="text-[10.5px] font-medium text-danger">{salah}</span>
@@ -298,6 +348,15 @@ export default function DokumenFaktaForm({
         );
       })}
 
+      {pkwtBelumDidukung && (
+        <div role="alert" className="rounded-xl border border-gold/60 bg-gold-soft px-3 py-2 text-[11px] leading-5 text-gold-text">
+          <span className="font-semibold">Belum dapat dilanjutkan. </span>
+          Pilihan Karyawan kontrak (PKWT) belum didukung untuk surat PHK otomatis.
+          Pilih Karyawan tetap (PKWTT) bila sesuai dengan fakta, atau tinjau hak
+          PHK pekerja kontrak secara terpisah.
+        </div>
+      )}
+
       {error && (
         <p className="rounded-lg border border-danger/40 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
           {error}
@@ -308,7 +367,7 @@ export default function DokumenFaktaForm({
         <button
           type="button"
           onClick={onSusun}
-          disabled={loading}
+          disabled={loading || pkwtBelumDidukung}
           className="w-full rounded-lg bg-navy px-4 py-2.5 text-[13px] font-semibold text-ink-inverse transition hover:bg-navy-hover disabled:bg-line-strong disabled:text-surface"
         >
           {loading ? 'Menyusun draf…' : adaDraf ? 'Susun ulang draf' : 'Susun draf'}
