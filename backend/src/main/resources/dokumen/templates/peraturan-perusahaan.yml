@@ -127,7 +127,7 @@ sections:
   title: Hari libur
   type: paragraph
   template: |-
-    Hari libur resmi: {ketentuan_hari_libur}. Bekerja pada hari libur resmi mengikuti ketentuan upah lembur.
+    Hari libur yang berlaku: {ketentuan_hari_libur}. Bekerja pada hari libur resmi mengikuti ketentuan upah lembur.
   references:
   - ktn:KerjaHariLiburResmi
   - ktn:UpahLemburHariLibur

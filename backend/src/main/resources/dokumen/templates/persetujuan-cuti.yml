@@ -306,7 +306,6 @@ sections:
   template: |-
     Jenis cuti yang diperiksa: {hak_cuti_label}.
     Durasi yang diperiksa: {durasi_hak_cuti} {satuan_cuti}.
-    Dasar: {pasal_rujukan}.
   references:
   - ktn:CutiTahunan12HariUu62023
   - ktn:CutiHaid

@@ -43,9 +43,20 @@ public class LlmClient {
             String model,
             List<Map<String, String>> messages,
             List<Map<String, Object>> tools) {
+        return chat(model, messages, tools, null);
+    }
+
+    public JsonNode chat(
+            String model,
+            List<Map<String, String>> messages,
+            List<Map<String, Object>> tools,
+            Integer maxTokens) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("messages", messages);
+        if (maxTokens != null) {
+            body.put("max_tokens", maxTokens);
+        }
         if (tools != null && !tools.isEmpty()) {
             body.put("tools", tools);
             body.put("tool_choice", "auto");

@@ -44,9 +44,11 @@ public class InferenceService {
     public InferResponse infer(InferRequest request) {
         HasilInferensi hasil = inferStruktur(request);
         String teks = narasi.inferensi(
+                hasil.topik(),
                 hasil.hak(),
                 new CalculationResult(hasil.rincian(), hasil.nominal()),
-                hasil.pasal());
+                hasil.pasal(),
+                request.fakta());
 
         return new InferResponse(
                 "inferensi", hasil.hak(), hasil.rincian(), hasil.nominal(),

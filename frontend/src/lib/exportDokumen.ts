@@ -377,7 +377,7 @@ function blokDocx(model: ModelDokumen): Array<Paragraph | Table> {
       });
       hasil.push(
         new Paragraph({
-          spacing: { after: 140 },
+          spacing: { after: 220 },
           border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: '000000', space: 1 } },
         }),
       );
@@ -704,7 +704,7 @@ function pdfKlausul(layout: PdfLayout, item: BagianModel) {
   const { doc } = layout;
   const size = 11;
   const line = 5.1;
-  const indent = 8;
+  const indent = 10;
   const contentWidth = layout.width - layout.margin * 2 - indent;
   const left = layout.margin + indent;
   const label = `${item.nomor ?? 0}. ${item.judul}. `;
@@ -994,7 +994,7 @@ export async function buatPdfModel(model: ModelDokumen): Promise<Blob> {
       layout.y += 2;
       doc.setDrawColor(0, 0, 0);
       doc.line(layout.margin, layout.y, layout.width - layout.margin, layout.y);
-      layout.y += 4;
+      layout.y += 7;
       continue;
     }
     if (item.layout === 'meta') {

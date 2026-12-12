@@ -75,9 +75,9 @@ fields:
   required: true
   minimum: 0
 - nama: upah_bulanan
-  label: Upah bulanan untuk menghitung
+  label: Upah pokok + tunjangan tetap
   type: decimal
-  help_text: Dipakai untuk menghitung pesangon dan UPMK. Isi upah bulanan sebelum potongan.
+  help_text: Dasar perhitungan pesangon dan UPMK adalah upah pokok ditambah tunjangan tetap. Jangan masukkan tunjangan tidak tetap.
   source: user
   required: true
   minimum: 0

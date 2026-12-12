@@ -156,7 +156,7 @@ export function grupField(field: DokumenFieldInfo): GrupField {
     return GRUP.confirmation;
   }
   if (
-    ['masa_kerja_bulan', 'upah_bulanan', 'upah_pokok', 'tunjangan_tetap', 'tunjangan_tidak_tetap', 'bentuk_hubungan_kerja', 'alasan_phk', 'tanggal_efektif', 'tanggal_pemberitahuan', 'tanggal_mulai_kontrak', 'tanggal_mulai_kerja', 'tanggal_akhir_kontrak', 'unit_lokasi_kerja', 'uraian_pekerjaan', 'tanggal_pembayaran_upah', 'jam_mulai', 'jam_selesai', 'kota_penyelesaian_sengketa', 'masa_percobaan_bulan', 'usia_pensiun', 'nama_atasan', 'jabatan_atasan', 'alasan_cuti', 'uraian_dasar_final'].includes(nama)
+    ['masa_kerja_bulan', 'upah_bulanan', 'upah_pokok', 'gaji_pokok', 'tunjangan_tetap', 'tunjangan_tidak_tetap', 'gaji_pokok_lama', 'tunjangan_tetap_lama', 'tunjangan_tidak_tetap_lama', 'upah_minimum', 'status_pekerja', 'bentuk_hubungan_kerja', 'alasan_phk', 'tanggal_efektif', 'tanggal_pemberitahuan', 'tanggal_mulai_kontrak', 'tanggal_mulai_kerja', 'tanggal_akhir_kontrak', 'tanggal_berlaku', 'unit_lokasi_kerja', 'uraian_pekerjaan', 'tanggal_pembayaran_upah', 'jam_mulai', 'jam_selesai', 'kota_penyelesaian_sengketa', 'masa_percobaan_bulan', 'usia_pensiun', 'nama_atasan', 'jabatan_atasan', 'alasan_cuti', 'uraian_dasar_final', 'dasar_penyesuaian', 'keterangan_penyesuaian'].includes(nama)
   ) return GRUP.employment;
   return GRUP.other;
 }
@@ -174,7 +174,7 @@ export function kelompokkanField(fields: DokumenFieldInfo[]): Array<GrupField & 
 }
 
 const LABEL_OVERRIDE: Record<string, string> = {
-  upah_bulanan: 'Upah bulanan untuk menghitung',
+  upah_bulanan: 'Upah pokok + tunjangan tetap',
   upah_bulanan_kia: 'Upah bulanan selama cuti melahirkan',
   masa_kerja_bulan: 'Masa kerja',
   bentuk_hubungan_kerja: 'Status hubungan kerja',
@@ -197,11 +197,19 @@ export function labelField(field: DokumenFieldInfo): string {
 
 const HELP_FIELD: Record<string, string> = {
   masa_kerja_bulan: 'Isi dalam tahun dan bulan. Contoh: 10 tahun 0 bulan.',
-  upah_bulanan: 'Dipakai untuk menghitung pesangon dan UPMK. Isi upah bulanan sebelum potongan.',
-  upah_bulanan_kia: 'Dipakai untuk menghitung upah selama cuti melahirkan.',
-  upah_pokok: 'Upah dasar sebelum tunjangan.',
+  upah_bulanan: 'Dasar perhitungan pesangon dan UPMK adalah upah pokok ditambah tunjangan tetap. Jangan masukkan tunjangan tidak tetap.',
+  gaji_pokok: 'Upah dasar sebelum tunjangan, bukan total gaji.',
   tunjangan_tetap: 'Tunjangan yang dibayar tetap setiap bulan. Isi 0 bila tidak ada.',
   tunjangan_tidak_tetap: 'Tunjangan yang besarannya berubah. Isi 0 bila tidak ada.',
+  gaji_pokok_lama: 'Komponen upah sebelum penyesuaian. Isi 0 bila tidak ada.',
+  tunjangan_tetap_lama: 'Tunjangan tetap sebelum penyesuaian. Isi 0 bila tidak ada.',
+  tunjangan_tidak_tetap_lama: 'Tunjangan tidak tetap sebelum penyesuaian. Isi 0 bila tidak ada.',
+  upah_minimum: 'Data UMP/UMK tidak diverifikasi sistem. Kesesuaian upah minimum perlu dicek manual.',
+  status_pekerja: 'Dokumen ini untuk upah bulanan. Skema harian lepas dan borongan belum didukung.',
+  dasar_penyesuaian: 'Pilih alasan penyesuaian yang paling sesuai dengan kondisi sebenarnya.',
+  keterangan_penyesuaian: 'Penjelasan singkat mengenai dasar penyesuaian.',
+  upah_bulanan_kia: 'Dipakai untuk menghitung upah selama cuti melahirkan.',
+  upah_pokok: 'Upah dasar sebelum tunjangan.',
   tanggal_pembayaran_upah: 'Isi tanggal 1 sampai 31.',
   masa_percobaan_bulan: 'Isi 0 bila tidak ada masa percobaan.',
   usia_pensiun: 'Usia pensiun yang disepakati dalam perjanjian.',
@@ -255,6 +263,9 @@ const PLACEHOLDER_FIELD: Record<string, string> = {
   uraian_pekerjaan: 'Tugas utama pekerja',
   kota_penyelesaian_sengketa: 'Surakarta',
   masa_berlaku: '2 tahun',
+  gaji_pokok: '5000000',
+  gaji_pokok_lama: '5000000',
+  upah_minimum: '2000000',
   ketentuan_hari_libur: 'Hari libur resmi dan cuti bersama',
   jabatan_dikecualikan_lembur: 'Manajer dan Kepala Bagian',
   nama_atasan: 'Nama atasan langsung',
@@ -276,6 +287,17 @@ const LABEL_PILIHAN: Record<string, Record<string, string>> = {
   bentuk_hubungan_kerja: {
     PKWTT: 'Karyawan tetap (PKWTT)',
     PKWT: 'Karyawan kontrak (PKWT)',
+  },
+  status_pekerja: {
+    PKWTT: 'Karyawan tetap (PKWTT)',
+    PKWT: 'Karyawan kontrak (PKWT)',
+  },
+  dasar_penyesuaian: {
+    'Peninjauan berkala': 'Peninjauan berkala',
+    'Kenaikan upah minimum': 'Kenaikan upah minimum',
+    'Promosi/jabatan': 'Promosi atau perubahan jabatan',
+    Kesepakatan: 'Kesepakatan para pihak',
+    Lainnya: 'Lainnya',
   },
   jenis_cuti: {
     tahunan: 'Cuti tahunan',
@@ -316,6 +338,10 @@ const DESKRIPSI_PILIHAN: Record<string, Record<string, string>> = {
     PKWTT: 'Hubungan kerja tanpa batas waktu.',
     PKWT: 'Hubungan kerja dengan jangka waktu tertentu.',
   },
+  status_pekerja: {
+    PKWTT: 'Hubungan kerja tanpa batas waktu.',
+    PKWT: 'Hubungan kerja dengan jangka waktu tertentu.',
+  },
 };
 
 export function deskripsiPilihanField(field: DokumenFieldInfo, value: string): string | undefined {
@@ -324,19 +350,59 @@ export function deskripsiPilihanField(field: DokumenFieldInfo, value: string): s
 
 export function formatRupiahInput(nilai: unknown): string {
   if (nilai === undefined || nilai === null || nilai === '') return '';
-  const angka = Number(String(nilai).replace(/[^\d,-]/g, '').replace(',', '.'));
-  if (!Number.isFinite(angka)) return String(nilai);
-  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(angka);
+  const teks = String(nilai);
+  if (!/^\d+$/.test(teks)) return teks;
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(teks));
 }
 
+/** Normalisasi rupiah utuh. Input tidak valid dipertahankan apa adanya. */
 export function parseRupiahInput(teks: string): string {
-  const bersih = teks.replace(/[^\d]/g, '');
-  return bersih;
+  const asli = teks.trim();
+  if (!asli) return '';
+  const tanpaRp = asli.replace(/^Rp\.?\s*/i, '').trim();
+  if (/^\d+$/.test(tanpaRp)) return tanpaRp;
+  if (/^\d{1,3}(\.\d{3})+$/.test(tanpaRp)) return tanpaRp.replace(/\./g, '');
+  return asli;
+}
+
+export function validasiNumerik(
+  fields: DokumenFieldInfo[],
+  fakta: Record<string, unknown>,
+): Record<string, string> {
+  const hasil: Record<string, string> = {};
+  for (const field of fields) {
+    if (!tampilField(field, fakta)) continue;
+    if (field.nama === 'masa_kerja_bulan') continue;
+    const nilai = fakta[field.nama];
+    if (nilai === undefined || nilai === null || String(nilai).trim() === '') continue;
+    if (field.format === 'idr') {
+      const kanonik = parseRupiahInput(String(nilai));
+      if (!/^\d+$/.test(kanonik)) {
+        hasil[field.nama] =
+          'Masukkan rupiah tanpa tanda minus atau pecahan, misalnya 5.000.000.';
+      } else if (!Number.isSafeInteger(Number(kanonik))) {
+        hasil[field.nama] = 'Nominal rupiah terlalu besar.';
+      }
+      continue;
+    }
+    if (field.tipe === 'integer' || field.tipe === 'decimal') {
+      const angka = Number(String(nilai).replace(',', '.'));
+      if (!Number.isFinite(angka)) {
+        hasil[field.nama] = 'Masukkan angka yang valid.';
+      } else if (field.tipe === 'integer' && !Number.isSafeInteger(angka)) {
+        hasil[field.nama] = 'Masukkan angka bulat yang wajar.';
+      }
+    }
+  }
+  return hasil;
 }
 
 export function tahunBulanDariBulan(total: unknown): { tahun: string; bulan: string } {
+  if (total === undefined || total === null || total === '') {
+    return { tahun: '', bulan: '' };
+  }
   const angka = Number(total);
-  if (!Number.isFinite(angka) || angka < 0) return { tahun: '', bulan: '' };
+  if (!Number.isInteger(angka) || angka < 0) return { tahun: '', bulan: '' };
   return {
     tahun: String(Math.floor(angka / 12)),
     bulan: String(angka % 12),
@@ -344,7 +410,12 @@ export function tahunBulanDariBulan(total: unknown): { tahun: string; bulan: str
 }
 
 export function bulanDariTahunBulan(tahun: string, bulan: string): string {
-  const t = Math.max(0, Math.trunc(Number(tahun) || 0));
-  const b = Math.max(0, Math.min(11, Math.trunc(Number(bulan) || 0)));
+  const tRaw = String(tahun).trim();
+  const bRaw = String(bulan).trim();
+  if (!tRaw && !bRaw) return '';
+  const t = Number(tRaw || 0);
+  const b = Number(bRaw || 0);
+  if (!Number.isInteger(t) || t < 0) return '';
+  if (!Number.isInteger(b) || b < 0 || b > 11) return '';
   return String(t * 12 + b);
 }
