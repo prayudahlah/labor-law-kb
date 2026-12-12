@@ -4,6 +4,9 @@ Dokumen ini menyepakati apa yang backend tulis ke ABox dan apa yang rule SWRL
 hasilkan. Aturan dan nama properti final tetap milik area KB (Anin). Backend
 hanya konsumen.
 
+Kontrak endpoint dokumen, tujuh template, validasi input, dan bentuk response
+ada di `DOKUMEN_API.md`.
+
 ## Prinsip
 
 - Backend membuat ABox kasus dari input user.

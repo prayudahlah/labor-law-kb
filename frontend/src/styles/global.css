@@ -83,6 +83,12 @@
       0 0 0 10px rgba(192, 138, 46, 0.07);
   }
 
+  /* Tipografi dokumen formal: serif yang tersedia lokal dan mendekati Times. */
+  .dokumen-serif {
+    font-family: 'Liberation Serif', 'Times New Roman', Times, serif;
+    font-variant-ligatures: common-ligatures;
+  }
+
   /* Scrollbar tipis agar konsisten antar browser. */
   .scroll-slim {
     scrollbar-width: thin;

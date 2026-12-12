@@ -1,0 +1,248 @@
+schema_version: 1
+kode: penetapan_upah
+preset: DokumenUpah
+judul: Surat Penetapan Upah
+status: draft_pending_expert_review
+fields:
+- nama: nama_perusahaan
+  label: Nama perusahaan
+  type: text
+  source: user
+  required: true
+  placeholder: PT Contoh Sejahtera
+- nama: alamat_perusahaan
+  label: Alamat perusahaan
+  type: textarea
+  source: user
+  required: true
+  placeholder: Jalan, nomor, kota
+- nama: kontak_perusahaan
+  label: Kontak perusahaan
+  type: text
+  source: user
+  required: false
+  placeholder: Nomor telepon atau email
+- nama: nomor_surat
+  label: Nomor surat
+  type: text
+  source: user
+  required: true
+  placeholder: 005/UPAH/2026
+- nama: nama_penandatangan
+  label: Nama penandatangan
+  type: text
+  source: user
+  required: true
+  placeholder: Nama lengkap penandatangan
+- nama: jabatan_penandatangan
+  label: Jabatan penandatangan
+  type: text
+  source: user
+  required: true
+  placeholder: Direktur / Manajer SDM
+- nama: nama_pekerja
+  label: Nama lengkap pekerja
+  type: text
+  source: user
+  required: true
+  placeholder: Nama lengkap pekerja
+- nama: nik_pekerja
+  label: NIK pekerja
+  type: text
+  source: user
+  required: true
+  placeholder: 16 digit NIK
+  help_text: Nomor induk kependudukan, bukan nomor kartu BPJS.
+- nama: jabatan_pekerja
+  label: Jabatan pekerja
+  type: text
+  source: user
+  required: true
+  placeholder: Staf Administrasi
+- nama: status_pekerja
+  label: Status hubungan kerja
+  type: select
+  source: user
+  required: true
+  help_text: Dokumen ini untuk upah bulanan. Skema harian lepas dan borongan belum didukung.
+  options:
+  - PKWTT
+  - PKWT
+  option_labels:
+    PKWTT: Karyawan tetap (PKWTT)
+    PKWT: Karyawan kontrak (PKWT)
+- nama: tanggal_mulai_kerja
+  label: Tanggal mulai bekerja
+  type: date
+  source: user
+  required: true
+- nama: gaji_pokok
+  label: Gaji pokok
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Upah dasar sebelum tunjangan. Isi 0 hanya bila seluruh upah berupa tunjangan; struktur ini perlu ditinjau.
+- nama: tunjangan_tetap
+  label: Tunjangan tetap
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Tunjangan yang dibayar tetap setiap bulan. Isi 0 bila tidak ada.
+- nama: tunjangan_tidak_tetap
+  label: Tunjangan tidak tetap
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Tunjangan yang besarannya berubah. Isi 0 bila tidak ada.
+- nama: upah_minimum
+  label: UMP/UMK setempat (opsional)
+  type: decimal
+  source: user
+  required: false
+  minimum: 0
+  format: idr
+  help_text: Isi bila ingin melihat catatan kesesuaian upah minimum. Data ini tidak diverifikasi sistem.
+- nama: tanggal_berlaku
+  label: Tanggal mulai berlaku
+  type: date
+  source: user
+  required: true
+- nama: tempat
+  label: Kota atau kabupaten
+  type: text
+  source: user
+  required: true
+  placeholder: Surakarta
+- nama: tanggal_surat
+  label: Tanggal surat
+  type: date
+  source: user
+  required: true
+values:
+- nama: total_upah
+  source: derived
+  operation: sum
+  inputs:
+  - gaji_pokok
+  - tunjangan_tetap
+  - tunjangan_tidak_tetap
+  format: idr
+validation:
+- positive_wage_total
+- wage_composition_review
+- minimum_wage_review
+- effective_date_order_review
+sections:
+- id: kop
+  title: Kop surat
+  type: header
+  template: |-
+    {nama_perusahaan}
+    {alamat_perusahaan}
+    {kontak_perusahaan}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: nomor
+  title: Nomor surat
+  type: paragraph
+  template: |-
+    Nomor: {nomor_surat}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: lingkup
+  title: Lingkup
+  type: paragraph
+  template: |-
+    Dokumen ini hanya untuk upah bulanan. Skema upah harian, borongan, dan satuan hasil tidak termasuk dalam dokumen ini.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: pembuka
+  title: Pembuka
+  type: paragraph
+  template: |-
+    Yang bertanda tangan di bawah ini:
+    Nama: {nama_penandatangan}
+    Jabatan: {jabatan_penandatangan}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: otoritas
+  title: Pejabat yang berwenang
+  type: paragraph
+  template: |-
+    Dalam hal ini bertindak untuk dan atas nama {nama_perusahaan}, dengan ini menetapkan upah bagi pekerja berikut:
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: identitas
+  title: Identitas pekerja
+  type: paragraph
+  template: |-
+    Nama: {nama_pekerja}
+    NIK: {nik_pekerja}
+    Jabatan: {jabatan_pekerja}
+    Status hubungan kerja: {status_pekerja}
+    Tanggal mulai bekerja: {tanggal_mulai_kerja}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: rincian
+  title: Rincian upah
+  type: paragraph
+  template: |-
+    Adapun besaran upah yang ditetapkan adalah sebagai berikut:
+    Gaji pokok: {gaji_pokok}
+    Tunjangan tetap: {tunjangan_tetap}
+    Tunjangan tidak tetap: {tunjangan_tidak_tetap}
+    Total upah: {total_upah}
+  references:
+  - ktn:UpahPokokMinimal75Tetap
+  - ktn:UpahPokokMinimal75TidakTetap
+  source_citations:
+  - PP 36/2021 Pasal 7 ayat (2)–(3)
+  review_status: pending_expert
+  review_note: Pemeriksaan 75% adalah peringatan, bukan pernyataan kepatuhan penuh.
+- id: berlaku
+  title: Masa berlaku
+  type: paragraph
+  template: |-
+    Penetapan upah tersebut berlaku mulai tanggal {tanggal_berlaku}.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: penutup
+  title: Penutup
+  type: paragraph
+  template: |-
+    Demikian surat penetapan upah ini dibuat untuk diketahui dan dilaksanakan sebagaimana mestinya.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: tanda_tangan
+  title: Tanda tangan
+  type: signature
+  template: |-
+    {tempat}, {tanggal_surat}
+    Hormat kami,
+    {nama_perusahaan}
+
+    {nama_penandatangan}
+    {jabatan_penandatangan}
+  references: []
+  source_citations: []
+  review_status: administrative
+review_notes:
+- Template ini diadaptasi dari rancangan awal Surat Penetapan Upah pada branch feat/revisi.
+- Pemeriksaan 75% dan UMP/UMK bersifat peringatan, bukan sertifikasi kepatuhan hukum.
+- Upah pokok 0 dengan tunjangan tetap positif tetap memicu peringatan komposisi. Dasar hukum struktur upah semacam ini perlu ditinjau ahli.
+- Skema upah harian, borongan, dan satuan hasil belum didukung.
+- Validasi ahli hukum masih diperlukan.

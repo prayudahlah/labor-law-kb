@@ -1,24 +1,43 @@
-import type { DokumenPreset } from '../types/api';
+import type { DokumenPreset, DokumenTemplateRingkas } from '../types/api';
 
-/**
- * Id ontologi -> `kode` template YAML di backend.
- *
- * Backend baru punya satu template (`peraturan-perusahaan.yml`), jadi hanya
- * dokumen yang terdaftar di sini yang bisa disusun menjadi draf. Dokumen lain
- * tetap bisa dilihat rujukan pasalnya.
- */
-export const KODE_DOKUMEN: Record<string, string> = {
-  DokumenPeraturanPerusahaan: 'peraturan_perusahaan',
-};
-
-/** `null` berarti draf dokumen tersebut belum tersedia di backend. */
-export function kodeDokumen(preset: DokumenPreset | null): string | null {
-  if (!preset) return null;
-  return KODE_DOKUMEN[preset.id] ?? null;
+/** Varian template yang dipetakan backend ke satu preset ontology. */
+export function templateUntukPreset(
+  preset: DokumenPreset | null,
+  templates: readonly DokumenTemplateRingkas[],
+): DokumenTemplateRingkas[] {
+  if (!preset) return [];
+  return templates.filter((item) => item.preset === preset.id);
 }
 
-export function bisaDraf(preset: DokumenPreset | null): boolean {
-  return kodeDokumen(preset) !== null;
+export function templateDariKode(
+  kode: string | null | undefined,
+  templates: readonly DokumenTemplateRingkas[],
+): DokumenTemplateRingkas | null {
+  if (!kode) return null;
+  return templates.find((item) => item.kode === kode) ?? null;
+}
+
+/** `false` berarti preset hanya punya alur rujukan pasal dan editor manual. */
+export function bisaDraf(
+  preset: DokumenPreset | null,
+  templates: readonly DokumenTemplateRingkas[],
+): boolean {
+  return templateUntukPreset(preset, templates).length > 0;
+}
+
+/**
+ * Label pembacaan untuk nilai select. Nilai yang dikirim tetap identifier
+ * ontology, misalnya `EfisiensiRugi` atau `keluarga_2_hari`.
+ */
+export function labelPilihan(value: string): string {
+  const rapi = value
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!rapi) return value;
+  return rapi.charAt(0).toUpperCase() + rapi.slice(1);
 }
 
 /**
@@ -50,12 +69,24 @@ export function topikUtama(preset: DokumenPreset | null): string[] {
 
 /** Nama berkas unduhan: "peraturan-perusahaan-pt-maju-jaya.md". */
 export function namaBerkas(judul: string, namaPerusahaan?: string): string {
+  return `${namaBerkasDasar(judul, namaPerusahaan)}.md`;
+}
+
+export function namaBerkasEkspor(
+  judul: string,
+  namaPerusahaan: string | undefined,
+  ekstensi: 'docx' | 'pdf' | 'md',
+): string {
+  return `${namaBerkasDasar(judul, namaPerusahaan)}.${ekstensi}`;
+}
+
+function namaBerkasDasar(judul: string, namaPerusahaan?: string): string {
   const dasar = [judul, namaPerusahaan].filter((item) => item && item.trim().length > 0).join(' ');
   const slug = dasar
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `${slug || 'dokumen'}.md`;
+  return slug || 'dokumen';
 }
 
 const BULAN = [

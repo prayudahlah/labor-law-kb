@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { cariDokumen } from '../../lib/cariDokumen';
 import { bisaDraf } from '../../lib/dokumen';
-import type { DokumenPreset } from '../../types/api';
+import type { DokumenPreset, DokumenTemplateRingkas } from '../../types/api';
 import type { Mode } from '../../types/app';
 import ModeChips from '../chat/ModeChips';
 import { IconSearch } from '../common/icons';
@@ -12,6 +12,7 @@ type Props = {
   mode: Mode;
   onModeChange: (next: Mode) => void;
   presets: DokumenPreset[];
+  templates: DokumenTemplateRingkas[];
   loading: boolean;
   error?: string | null;
   onPilih: (preset: DokumenPreset) => void;
@@ -25,6 +26,7 @@ export default function DokumenEmptyState({
   mode,
   onModeChange,
   presets,
+  templates,
   loading,
   error,
   onPilih,
@@ -97,7 +99,7 @@ export default function DokumenEmptyState({
                       cocok: {cocok.join(', ')}
                     </span>
                   </span>
-                  {bisaDraf(preset) && (
+                  {bisaDraf(preset, templates) && (
                     <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[9.5px] font-medium text-gold-text">
                       Draf tersedia
                     </span>
@@ -124,6 +126,7 @@ export default function DokumenEmptyState({
 
         <DokumenPicker
           presets={presets}
+          templates={templates}
           loading={loading}
           error={error}
           onPilih={onPilih}

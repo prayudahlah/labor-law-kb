@@ -21,10 +21,11 @@ class SparqlServiceTest {
     private SparqlService sparql;
 
     @Test
-    void daftarDokumenSepuluh() {
+    void daftarDokumenSebelas() {
         List<DokumenPreset> presets = sparql.daftarDokumen();
-        assertEquals(10, presets.size());
+        assertEquals(11, presets.size());
         assertTrue(presets.stream().anyMatch(item -> item.id().equals("DokumenPKWT")));
+        assertTrue(presets.stream().anyMatch(item -> item.id().equals("DokumenUpah")));
     }
 
     @Test

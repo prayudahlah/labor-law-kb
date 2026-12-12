@@ -15,6 +15,39 @@ function labelLokasi(loc: unknown): string {
   return '';
 }
 
+export function pesanValidasi(pesan: string, label: string): string {
+  const nama = label ? label.toLowerCase() : 'field ini';
+  if (pesan === 'Dokumen PHK baru mendukung PKWTT; PKWT belum divalidasi') {
+    return 'Surat PHK otomatis saat ini hanya tersedia untuk karyawan tetap (PKWTT). Untuk karyawan kontrak (PKWT), hak terkait PHK tetap ada, tetapi draf otomatis belum tersedia.';
+  }
+  if (pesan === 'Field required') return `Masukkan ${nama}.`;
+  if (pesan === 'Field harus berupa bilangan bulat') {
+    return `${label || 'Field ini'} harus berupa angka bulat.`;
+  }
+  if (pesan === 'Field harus berupa angka bulat') {
+    return `${label || 'Field ini'} harus berupa angka bulat.`;
+  }
+  if (pesan === 'Field harus berupa angka') {
+    return `${label || 'Field ini'} harus berupa angka.`;
+  }
+  if (pesan === 'Field harus berupa teks') {
+    return `${label || 'Field ini'} harus berupa teks.`;
+  }
+  if (pesan === 'Field harus berupa boolean') {
+    return `Pilih Ya atau Tidak untuk ${nama}.`;
+  }
+  if (pesan === 'Field harus berupa teks pilihan') {
+    return `Pilih ${nama} dari daftar yang tersedia.`;
+  }
+  if (pesan.startsWith('Saldo cuti tidak cukup')) {
+    const cocok = /diminta\s+([\d.,]+),\s*tersedia\s+([\d.,]+)/i.exec(pesan);
+    if (cocok) {
+      return `Permintaan cuti ${cocok[1]} hari melebihi sisa cuti ${cocok[2]} hari.`;
+    }
+  }
+  return pesan;
+}
+
 /**
  * Ubah error API menjadi pesan yang bisa dibaca pengguna.
  * Detail validasi 422 berbentuk list `{ loc, msg }`; detail mode SWRL
@@ -27,7 +60,7 @@ export function pesanGalat(err: unknown): string {
 
   const detail = err.detail;
   if (typeof detail === 'string' && detail.trim().length > 0) {
-    return detail;
+    return pesanValidasi(detail, '');
   }
 
   if (Array.isArray(detail)) {
@@ -35,7 +68,7 @@ export function pesanGalat(err: unknown): string {
       .map((butir) => {
         const label = labelLokasi(butir.loc);
         const pesan = typeof butir.msg === 'string' ? butir.msg : 'nilai tidak valid';
-        return label ? `${label}: ${pesan}` : pesan;
+        return pesanValidasi(pesan, label);
       })
       .filter((teks) => teks.length > 0);
     if (baris.length > 0) return baris.join('\n');

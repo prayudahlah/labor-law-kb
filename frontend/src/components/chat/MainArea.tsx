@@ -65,7 +65,7 @@ export default function MainArea({
     return (
       <main className="flex min-h-0 flex-1 flex-col">
         {dokumenPanel}
-        <div className="py-2.5">
+        <div className="border-t border-line bg-bg py-2.5">
           <div className="mx-auto flex max-w-5xl items-center px-6">
             <ModeChips value={mode} onChange={onModeChange} disabled={modeLocked} />
           </div>

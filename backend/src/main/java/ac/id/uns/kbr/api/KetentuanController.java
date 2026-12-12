@@ -39,9 +39,11 @@ public class KetentuanController {
             throw new IllegalArgumentException("topik atau dokumen wajib diisi");
         }
 
+        boolean pakaiNarasi = request.narasi() == null || request.narasi();
+
         if (adaDokumen) {
             List<ButirKetentuan> butir = retrieval.cariDokumen(request.dokumen());
-            String teks = narasi.retrievalDokumen(request.dokumen(), butir);
+            String teks = narasi.retrievalDokumen(request.dokumen(), butir, pakaiNarasi);
             return new KetentuanResponse(
                     "retrieval",
                     Map.of("dokumen", request.dokumen()),
@@ -51,7 +53,7 @@ public class KetentuanController {
         }
 
         List<ButirKetentuan> butir = retrieval.cari(request.topik());
-        String teks = narasi.retrieval(request.topik(), butir);
+        String teks = narasi.retrieval(request.topik(), butir, pakaiNarasi);
         return new KetentuanResponse(
                 "retrieval",
                 Map.of("topik", request.topik()),

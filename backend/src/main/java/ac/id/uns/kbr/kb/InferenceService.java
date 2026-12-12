@@ -42,6 +42,24 @@ public class InferenceService {
     }
 
     public InferResponse infer(InferRequest request) {
+        HasilInferensi hasil = inferStruktur(request);
+        String teks = narasi.inferensi(
+                hasil.topik(),
+                hasil.hak(),
+                new CalculationResult(hasil.rincian(), hasil.nominal()),
+                hasil.pasal(),
+                request.fakta());
+
+        return new InferResponse(
+                "inferensi", hasil.hak(), hasil.rincian(), hasil.nominal(),
+                hasil.pasal(), teks, "Bukan nasihat hukum.");
+    }
+
+    /**
+     * Jalur inferensi tanpa narasi, dipakai oleh penyusunan dokumen.
+     * Nilai yang dikembalikan sama dengan yang dipakai {@link #infer(InferRequest)}.
+     */
+    public HasilInferensi inferStruktur(InferRequest request) {
         validation.validasi(request);
 
         return reasoner.denganKasus(session -> {
@@ -64,11 +82,17 @@ public class InferenceService {
             CalculationResult hasil = calculation.hitung(
                     request.topik(), kasus, session.manager(), owlReasoner, tipe);
             List<String> dasar = pasal.pasal(request.topik(), session, request.fakta());
-            String teks = narasi.inferensi(hak, hasil, dasar);
 
-            return new InferResponse(
-                    "inferensi", hak, hasil.rincian(), hasil.nominal(),
-                    dasar, teks, "Bukan nasihat hukum.");
+            return new HasilInferensi(
+                    request.topik(), hak, hasil.rincian(), hasil.nominal(), dasar);
         });
+    }
+
+    public record HasilInferensi(
+            String topik,
+            List<String> hak,
+            java.util.Map<String, Object> rincian,
+            Double nominal,
+            List<String> pasal) {
     }
 }

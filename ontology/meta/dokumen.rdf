@@ -63,6 +63,12 @@
     <rdfs:comment>Perintah kerja lembur beserta dasar upah lembur</rdfs:comment>
     <rdfs:label>Surat Perintah Lembur</rdfs:label>
   </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/kbr/ketenagakerjaan#DokumenUpah">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="https://example.org/kbr/ketenagakerjaan#JenisDokumen"/>
+    <rdfs:comment>Dokumen penetapan dan penyesuaian upah bulanan</rdfs:comment>
+    <rdfs:label>Upah</rdfs:label>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/kbr/ketenagakerjaan/meta/dokumen">
     <dct:title>Jenis dokumen ketenagakerjaan</dct:title>
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Ontology"/>

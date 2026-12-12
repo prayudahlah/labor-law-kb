@@ -11,7 +11,7 @@ import { useChat } from './hooks/useChat';
 import { useDokumen } from './hooks/useDokumen';
 import { useHealth } from './hooks/useHealth';
 import { useRecents } from './hooks/useRecents';
-import { badanDrafLama, bisaDraf, judulDokumen, kodeDokumen } from './lib/dokumen';
+import { badanDrafLama, judulDokumen, templateDariKode } from './lib/dokumen';
 import { potong } from './lib/text';
 import type { Mode } from './types/app';
 import type { DokumenResponse } from './types/api';
@@ -24,6 +24,7 @@ export default function App() {
   const health = useHealth();
 
   const [mode, setMode] = useState<Mode>('chat');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   /** Mode saat thread dibuka — thread hanya tampil bila masih cocok dengan chip mode. */
   const [threadMode, setThreadMode] = useState<Mode | null>(null);
@@ -36,7 +37,8 @@ export default function App() {
     ? `${dokumen.sesiKerja}:${dokumen.preset.id}`
     : null;
   const idDokumenSesi = dokumen.preset
-    ? activeDokId ?? `dok-${dokumen.preset.id}-${dokumen.sesiKerja}`
+    ? activeDokId ??
+      `dok-${dokumen.preset.id}-${dokumen.templateKode ?? 'manual'}-${dokumen.sesiKerja}`
     : null;
   const entriDokumen = idDokumenSesi
     ? recents.items.find((item) => item.id === idDokumenSesi)
@@ -47,12 +49,16 @@ export default function App() {
         pasal: entriDokumen.pasal ?? [],
         fakta: entriDokumen.fakta ?? {},
         header: entriDokumen.header ?? false,
+        templateKode: entriDokumen.templateKode,
         drafTeks:
           entriDokumen.drafTeks ??
           entriDokumen.ringkasan ??
           (() => {
             const draf = entriDokumen.messages.find((pesan) => pesan.draf)?.draf;
-            return draf ? badanDrafLama(draf.template) : '';
+            if (!draf) return '';
+            return entriDokumen.templateKode
+              ? draf.template
+              : badanDrafLama(draf.template);
           })(),
       }
     : null;
@@ -79,14 +85,21 @@ export default function App() {
         dokumen.sesiBaru();
         dokumen.pilih(preset);
         const draf = item.messages.find((pesan) => pesan.draf)?.draf;
-        if (draf) dokumen.muatDraf(draf);
+        const kodeTemplate = item.templateKode ?? draf?.dokumen;
+        if (kodeTemplate) dokumen.pilihTemplate(kodeTemplate);
+        if (draf) dokumen.muatDraf(draf, item.modelDokumen);
         if (item.fakta) dokumen.muatFakta(item.fakta);
+        dokumen.muatFaktaTerakhir(item.faktaTerakhir);
         dokumen.muatJudul(item.title);
         dokumen.muatHeader(item.header ?? false);
         dokumen.muatDrafTeks(
           item.drafTeks ??
             item.ringkasan ??
-            (draf ? badanDrafLama(draf.template) : ''),
+            (draf
+              ? item.templateKode
+                ? draf.template
+                : badanDrafLama(draf.template)
+              : ''),
         );
         if (item.ringkasan) {
           dokumen.muatRingkasan(
@@ -99,6 +112,7 @@ export default function App() {
         setActiveId(item.id);
         setThreadMode(null);
         setMode('dokumen');
+        setSidebarOpen(false);
         return;
       }
     }
@@ -106,13 +120,15 @@ export default function App() {
     // Entri dokumen lama (belum punya dokumenId).
     const drafLama = item.messages.find((pesan) => pesan.draf)?.draf;
     if (item.mode === 'dokumen' && drafLama) {
-      const preset = dokumen.presets.find(
-        (pilihan) => kodeDokumen(pilihan) === drafLama.dokumen,
-      );
+      const templateLama = templateDariKode(drafLama.dokumen, dokumen.templates);
+      const preset = templateLama
+        ? dokumen.presets.find((pilihan) => pilihan.id === templateLama.preset)
+        : undefined;
       if (preset) {
         chat.reset();
         dokumen.sesiBaru();
         dokumen.pilih(preset);
+        dokumen.pilihTemplate(drafLama.dokumen);
         dokumen.muatDraf(drafLama);
         dokumen.muatDrafTeks(badanDrafLama(drafLama.template));
         dokumen.muatJudul(drafLama.judul);
@@ -121,6 +137,7 @@ export default function App() {
         setActiveId(item.id);
         setThreadMode(null);
         setMode('dokumen');
+        setSidebarOpen(false);
         return;
       }
     }
@@ -155,6 +172,7 @@ export default function App() {
   };
 
   const pilihDokumen = (preset: Parameters<typeof dokumen.pilih>[0]) => {
+    setSidebarOpen(false);
     setActiveDokId(null);
     setChecklistAwal(null);
     // Sesi kerja baru: centang dari dokumen sebelumnya tidak boleh ikut terbawa.
@@ -203,11 +221,17 @@ export default function App() {
   }) => {
     if (!dokumen.preset || !idDokumenSesi) return;
 
-    const template = bisaDraf(dokumen.preset);
+    const template = Boolean(dokumen.templateKode);
     const judul = (
       tambahan.judul ??
       (template
-        ? judulDokumen(dokumen.preset.nama, dokumen.fakta.nama_perusahaan ?? '')
+        ? judulDokumen(
+            dokumen.draf?.judul ??
+              dokumen.templateDetail?.judul ??
+              dokumen.templateAktif?.judul ??
+              dokumen.preset.nama,
+            String(dokumen.fakta.nama_perusahaan ?? ''),
+          )
         : dokumen.judul)
     ).trim();
     if (!judul) return;
@@ -234,12 +258,15 @@ export default function App() {
       id: idDokumenSesi,
       mode: 'dokumen',
       dokumenId: dokumen.preset.id,
+      templateKode: template ? dokumen.templateKode ?? undefined : undefined,
       fakta: template ? { ...dokumen.fakta } : {},
       title: judul,
       updatedAt: Date.now(),
       messages: pesan,
       pasal,
       drafTeks: tambahan.drafTeks ?? dokumen.drafTeks,
+      modelDokumen: dokumen.modelDokumen ?? undefined,
+      faktaTerakhir: dokumen.faktaTerakhir ?? undefined,
       ringkasan: teksRingkasan,
       header: template ? undefined : dokumen.headerAktif,
     });
@@ -284,10 +311,20 @@ export default function App() {
         onHapus={hapusRecent}
         onHapusSemua={hapusSemuaRecent}
         onNewChat={bukaBaru}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Tutup menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-navy/30 lg:hidden"
+        />
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar health={health} onNewChat={bukaBaru} />
+        <TopBar health={health} onNewChat={bukaBaru} onMenu={() => setSidebarOpen(true)} />
         <MainArea
           mode={mode}
           onModeChange={gantiMode}
@@ -299,6 +336,7 @@ export default function App() {
               mode={mode}
               onModeChange={gantiMode}
               presets={dokumen.presets}
+              templates={dokumen.templates}
               loading={dokumen.loadingPresets}
               error={dokumen.presetsError}
               onPilih={pilihDokumen}
@@ -311,10 +349,32 @@ export default function App() {
                 butir={dokumen.butir}
                 loadingButir={dokumen.loadingButir}
                 butirError={dokumen.butirError}
+                onMuatButir={dokumen.muatButir}
+                templates={dokumen.templates}
+                loadingTemplates={dokumen.loadingTemplates}
+                templatesError={dokumen.templatesError}
+                templateKode={dokumen.templateKode}
+                templateDetail={dokumen.templateDetail}
+                loadingDetail={dokumen.loadingDetail}
+                detailError={dokumen.detailError}
+                onPilihTemplate={(kode) => {
+                  setActiveDokId(null);
+                  dokumen.pilihTemplate(kode);
+                }}
+                onUlangDetail={dokumen.ulangDetail}
                 fakta={dokumen.fakta}
+                faktaBerubah={dokumen.faktaBerubah}
+                tanpaSnapshot={dokumen.tanpaSnapshot}
                 onUbahFakta={dokumen.ubahFakta}
+                draf={dokumen.draf}
+                modelDokumen={dokumen.modelDokumen}
+                onUbahModel={dokumen.ubahModelDokumen}
                 drafTeks={dokumen.drafTeks}
                 onUbahDrafTeks={dokumen.ubahDrafTeks}
+                loadingDraf={dokumen.loadingDraf}
+                drafError={dokumen.drafError}
+                fieldErrors={dokumen.fieldErrors}
+                onSusun={() => dokumen.susun(dokumen.sesiKerja)}
                 judul={dokumen.judul}
                 onUbahJudul={dokumen.ubahJudul}
                 headerAktif={dokumen.headerAktif}
@@ -325,6 +385,9 @@ export default function App() {
                   void simpanDokumen({ drafTeks: dokumen.drafTeks, pasal })
                 }
                 onKembali={dokumen.kembali}
+                onGunakanPerusahaan={dokumen.gunakanPerusahaan}
+                onHapusPerusahaan={dokumen.hapusPerusahaan}
+                adaPerusahaan={Boolean(dokumen.perusahaan)}
                 entriTersimpan={entriTersimpan}
               />
             ) : undefined
