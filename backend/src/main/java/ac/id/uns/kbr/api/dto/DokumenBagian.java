@@ -8,5 +8,7 @@ public record DokumenBagian(
         String judul,
         String tipe,
         String teks,
-        List<DokumenReferensi> referensi) {
+        List<DokumenReferensi> referensi,
+        boolean terkunci,
+        String alasanKunci) {
 }

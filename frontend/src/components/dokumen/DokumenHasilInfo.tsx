@@ -5,6 +5,7 @@ type Props = {
   draf: DokumenResponse;
   fields: DokumenFieldInfo[];
   diedit?: boolean;
+  catatanVerifikasi?: Array<{ id: string; teks: string }>;
 };
 
 const LABEL_NILAI: Record<string, string> = {
@@ -18,6 +19,7 @@ const LABEL_NILAI: Record<string, string> = {
   alasan_phk_label: 'Alasan PHK',
   pasal_rujukan: 'Pasal rujukan',
   hak_cuti: 'Hak cuti menurut KB',
+  hak_cuti_label: 'Jenis cuti diperiksa',
   durasi_hak_cuti: 'Durasi rujukan KB',
   sisa_cuti_sesudah: 'Sisa cuti setelah pengajuan',
   upah_bulanan_total: 'Upah bulanan total',
@@ -43,7 +45,12 @@ function formatNilai(kunci: string, nilai: unknown): string {
 }
 
 /** Ringkasan hasil backend: status, peringatan, nilai turunan, rujukan. */
-export default function DokumenHasilInfo({ draf, fields, diedit = false }: Props) {
+export default function DokumenHasilInfo({
+  draf,
+  fields,
+  diedit = false,
+  catatanVerifikasi = [],
+}: Props) {
   const namaField = new Set(fields.map((field) => field.nama));
   const nilaiTurunan = Object.entries(draf.nilai ?? {}).filter(
     ([kunci, nilai]) =>
@@ -51,9 +58,6 @@ export default function DokumenHasilInfo({ draf, fields, diedit = false }: Props
       nilai !== null &&
       nilai !== undefined &&
       String(nilai).trim() !== '',
-  );
-  const referensi = (draf.referensi ?? []).filter(
-    (item) => item.ditemukan && item.pasal,
   );
   const peringatan = draf.peringatan ?? [];
 
@@ -80,8 +84,8 @@ export default function DokumenHasilInfo({ draf, fields, diedit = false }: Props
 
       {diedit && (
         <p className="rounded-lg border border-line bg-surface-muted px-2.5 py-1.5 text-[10.5px] text-ink-muted">
-          Draf sudah diedit manual. Nilai dan rujukan di bawah berasal dari hasil
-          generate terakhir, bukan dari isi draf yang sedang diedit.
+          Draf sudah diedit manual. Nilai di bawah berasal dari hasil generate
+          terakhir, bukan dari isi draf yang sedang diedit.
         </p>
       )}
 
@@ -96,10 +100,24 @@ export default function DokumenHasilInfo({ draf, fields, diedit = false }: Props
         </div>
       )}
 
+      {catatanVerifikasi.length > 0 && (
+        <details className="rounded-lg border border-line bg-surface-muted px-2.5 py-1.5" open>
+          <summary className="cursor-pointer text-[10.5px] font-semibold text-ink">
+            Catatan verifikasi
+          </summary>
+          <div className="mt-1 space-y-1 text-[10.5px] leading-4 text-ink-muted">
+            {catatanVerifikasi.map((item) => (
+              <p key={item.id} className="whitespace-pre-line">{item.teks}</p>
+            ))}
+            <p>Catatan ini bukan bagian dari surat.</p>
+          </div>
+        </details>
+      )}
+
       {nilaiTurunan.length > 0 && (
         <details className="rounded-lg border border-line bg-surface-muted px-2.5 py-1.5">
           <summary className="cursor-pointer text-[10.5px] font-semibold text-ink">
-            Nilai dari backend
+            Nilai hasil pemeriksaan
           </summary>
           <dl className="mt-1 grid gap-x-3 gap-y-1 sm:grid-cols-2">
             {nilaiTurunan.map(([kunci, nilai]) => (
@@ -114,31 +132,6 @@ export default function DokumenHasilInfo({ draf, fields, diedit = false }: Props
         </details>
       )}
 
-      {referensi.length > 0 && (
-        <details className="rounded-lg border border-line bg-surface-muted px-2.5 py-1.5">
-          <summary className="cursor-pointer text-[10.5px] font-semibold text-ink">
-            Rujukan draf ({referensi.length})
-          </summary>
-          <ul className="mt-1 space-y-0.5">
-            {referensi.map((item) => (
-              <li key={item.iri} className="text-[10.5px] text-ink">
-                {item.tautan ? (
-                  <a
-                    href={item.tautan}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-navy underline decoration-line-strong underline-offset-2 hover:text-navy-hover"
-                  >
-                    {item.pasal}
-                  </a>
-                ) : (
-                  item.pasal
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
     </div>
   );
 }

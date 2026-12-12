@@ -430,7 +430,9 @@ export default function DokumenEditor({
       </div>
 
       {modelDokumen && templateDetail && (
-        <DokumenHasilInfo draf={draf ?? {
+        <DokumenHasilInfo
+          catatanVerifikasi={modelDokumen.bagian.filter((item) => item.layout === 'verification').map((item) => ({ id: item.id, teks: item.teks }))}
+          draf={draf ?? {
           mode: 'dokumen',
           dokumen: modelDokumen.kode,
           judul: modelDokumen.judul,
@@ -451,7 +453,7 @@ export default function DokumenEditor({
       <div className="scroll-slim mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0">
-            <h1 className="truncate text-[16px] font-semibold text-ink">{preset.nama}</h1>
+            <h1 className="truncate text-[16px] font-semibold text-ink">{judulEfektif}</h1>
             {adaTemplate && <Stepper stage={stage} />}
           </div>
           <button
@@ -592,6 +594,15 @@ export default function DokumenEditor({
               </div>
               {eksporError && <p className="mb-2 text-[11px] text-danger">{eksporError}</p>}
               {errorDraf && <p className="mb-2 text-[11px] text-danger">Susun draf terlebih dahulu sebelum menyimpan.</p>}
+              {modelDokumen && modelDokumen.peringatan.length > 0 && (
+                <div className="mb-2 rounded-lg border border-gold/50 bg-gold-soft px-3 py-2 text-[10.5px] leading-4 text-gold-text lg:hidden">
+                  <span className="font-semibold">Perlu dicek sebelum diunduh. </span>
+                  {modelDokumen.peringatan[0]}
+                  {modelDokumen.peringatan.length > 1
+                    ? ` (+${modelDokumen.peringatan.length - 1} catatan lain di panel ringkasan)`
+                    : ''}
+                </div>
+              )}
               {modelDokumen ? (
                 <DokumenPaperPreview model={modelDokumen} />
               ) : (

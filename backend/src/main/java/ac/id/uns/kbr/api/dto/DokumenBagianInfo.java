@@ -10,5 +10,7 @@ public record DokumenBagianInfo(
         String tipe,
         Map<String, Object> kondisi,
         List<String> referensi,
-        String statusReview) {
+        String statusReview,
+        boolean terkunci,
+        String alasanKunci) {
 }

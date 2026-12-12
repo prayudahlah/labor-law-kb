@@ -161,6 +161,10 @@ values:
   source: inferred
   operation: case_result
   path: hak
+- nama: hak_cuti_label
+  source: derived
+  operation: enum_label
+  input: hak_cuti
 - nama: durasi_hak_cuti
   source: inferred
   operation: case_result_by_branch
@@ -265,8 +269,8 @@ sections:
   title: Pemeriksaan hak cuti
   type: assessment
   template: |-
-    Hasil pemeriksaan KB: {hak_cuti}.
-    Durasi hasil pemeriksaan (untuk KIA: durasi input yang diperiksa): {durasi_hak_cuti} {satuan_cuti}.
+    Jenis cuti yang diperiksa: {hak_cuti_label}.
+    Durasi yang diperiksa: {durasi_hak_cuti} {satuan_cuti}.
     Dasar: {pasal_rujukan}.
   references:
   - ktn:CutiTahunan12HariUu62023

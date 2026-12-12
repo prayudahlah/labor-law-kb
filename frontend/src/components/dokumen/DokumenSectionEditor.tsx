@@ -8,14 +8,23 @@ type Props = {
   onBatal: () => void;
 };
 
-const BISA_EDIT = new Set(['body', 'clause']);
+const BISA_EDIT = new Set(['body', 'clause', 'opening']);
+
+function alasanTerkunci(item: BagianModel): string {
+  if (item.alasanKunci) return item.alasanKunci;
+  if (item.layout === 'identity') return 'Identitas mengikuti data formulir.';
+  if (item.layout === 'signature') return 'Nama dan jabatan mengikuti data formulir.';
+  if (item.layout === 'compensation') return 'Nilai kompensasi dihitung dari data dan hasil inferensi.';
+  if (item.layout === 'verification') return 'Catatan verifikasi berasal dari hasil pemeriksaan KB.';
+  return 'Bagian ini tidak dapat diedit langsung.';
+}
 
 export default function DokumenSectionEditor({ model, onSimpan, onBatal }: Props) {
   const [bagian, setBagian] = useState<BagianModel[]>(() =>
     model.bagian.map((item) => ({ ...item })),
   );
   const [aktif, setAktif] = useState<string | null>(
-    model.bagian.find((item) => BISA_EDIT.has(item.layout))?.id ?? null,
+    model.bagian.find((item) => BISA_EDIT.has(item.layout) && !item.terkunci)?.id ?? null,
   );
 
   const terpilih = useMemo(
@@ -31,19 +40,19 @@ export default function DokumenSectionEditor({ model, onSimpan, onBatal }: Props
         </p>
         <ul className="space-y-0.5">
           {bagian.map((item) => {
-            const bisa = BISA_EDIT.has(item.layout);
+            const bisa = BISA_EDIT.has(item.layout) && !item.terkunci;
             return (
               <li key={item.id}>
                 <button
                   type="button"
-                  disabled={!bisa}
+                  aria-disabled={!bisa}
                   onClick={() => setAktif(item.id)}
                   className={`w-full rounded-lg px-2 py-1.5 text-left text-[11.5px] transition ${
                     aktif === item.id
                       ? 'bg-navy-soft font-medium text-navy'
                       : bisa
                         ? 'text-ink hover:bg-navy-soft'
-                        : 'cursor-not-allowed text-ink-muted opacity-60'
+                        : 'cursor-help text-ink-muted opacity-60'
                   }`}
                 >
                   {item.judul}
@@ -72,12 +81,14 @@ export default function DokumenSectionEditor({ model, onSimpan, onBatal }: Props
                   )
                 }
                 rows={12}
-                className="min-h-[280px] resize-y rounded-lg border border-line-strong bg-surface px-3 py-2 text-[12px] leading-6 text-ink outline-none focus:border-navy-light"
+                disabled={terpilih.terkunci || !BISA_EDIT.has(terpilih.layout)}
+                className="min-h-[280px] resize-y rounded-lg border border-line-strong bg-surface px-3 py-2 text-[12px] leading-6 text-ink outline-none focus:border-navy-light disabled:opacity-60"
               />
             </label>
             <p className="mt-1.5 text-[10.5px] text-ink-muted">
-              Nilai hitung seperti pesangon, UPMK, total, dan saldo cuti tidak dapat
-              diubah di sini. Ubah data sumber lalu susun ulang.
+              {terpilih.terkunci || !BISA_EDIT.has(terpilih.layout)
+                ? alasanTerkunci(terpilih)
+                : 'Nilai hitung seperti pesangon, UPMK, total, dan saldo cuti tidak dapat diubah di sini. Ubah data sumber lalu susun ulang.'}
             </p>
           </>
         ) : (
@@ -95,7 +106,8 @@ export default function DokumenSectionEditor({ model, onSimpan, onBatal }: Props
           <button
             type="button"
             onClick={() => onSimpan({ ...model, bagian })}
-            className="rounded-lg bg-navy px-3 py-1.5 text-[11.5px] font-medium text-ink-inverse hover:bg-navy-hover"
+            disabled={Boolean(terpilih?.terkunci || (terpilih && !BISA_EDIT.has(terpilih.layout)))}
+            className="rounded-lg bg-navy px-3 py-1.5 text-[11.5px] font-medium text-ink-inverse hover:bg-navy-hover disabled:opacity-50"
           >
             Simpan perubahan
           </button>

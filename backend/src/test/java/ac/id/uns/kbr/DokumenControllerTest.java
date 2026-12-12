@@ -141,7 +141,37 @@ class DokumenControllerTest {
                 .andExpect(jsonPath("$.pasal", not(empty())))
                 .andExpect(jsonPath("$.pasal", hasItem("PP 35/2021 Pasal 43 ayat (1)")))
                 .andExpect(jsonPath("$.nilai.pasal_rujukan").value("PP 35/2021 Pasal 43 ayat (1)"))
-                .andExpect(jsonPath("$.referensi[0].ditemukan").value(true));
+                .andExpect(jsonPath("$.referensi[0].ditemukan").value(true))
+                .andExpect(jsonPath("$.bagian[?(@.id=='uph')].teks",
+                        hasItem(containsString("UPH diberikan"))))
+                .andExpect(jsonPath("$.bagian[?(@.id=='uph')].terkunci",
+                        hasItem(true)))
+                .andExpect(jsonPath("$.bagian[?(@.id=='total')].teks",
+                        hasItem(containsString("tidak termasuk UPH"))));
+    }
+
+    @Test
+    void phkUangPisahTetapTampil() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(phkJson("120", "Mangkir", "PKWTT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bagian[?(@.id=='uang_pisah')].teks",
+                        hasItem(containsString("uang pisah"))))
+                .andExpect(jsonPath("$.bagian[?(@.id=='uang_pisah')].teks",
+                        hasItem(containsString("Besaran belum dihitung"))));
+    }
+
+    @Test
+    void nilaiTurunanMenandaiBagianTerkunci() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(contoh("pkwtt")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bagian[?(@.id=='upah')].terkunci", hasItem(true)))
+                .andExpect(jsonPath("$.bagian[?(@.id=='upah')].alasanKunci",
+                        hasItem(containsString("nilai turunan"))))
+                .andExpect(jsonPath("$.bagian[?(@.id=='jabatan')].terkunci", hasItem(false)));
     }
 
     @Test
@@ -173,7 +203,9 @@ class DokumenControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.inferensi.hak", hasItem("CutiTahunan")))
                 .andExpect(jsonPath("$.nilai.hak_cuti", containsString("CutiTahunan")))
-                .andExpect(jsonPath("$.template", containsString("Cuti tahunan")));
+                .andExpect(jsonPath("$.nilai.hak_cuti_label").value("Cuti tahunan"))
+                .andExpect(jsonPath("$.template", containsString("Jenis cuti yang diperiksa")))
+                .andExpect(jsonPath("$.template", not(containsString("Hasil pemeriksaan KB"))));
     }
 
     @Test

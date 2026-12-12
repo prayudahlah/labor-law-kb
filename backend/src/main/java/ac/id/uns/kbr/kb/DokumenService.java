@@ -7,6 +7,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 
@@ -43,6 +45,8 @@ import ac.id.uns.kbr.kb.InferenceService.HasilInferensi;
  */
 @Service
 public class DokumenService {
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-zA-Z0-9_]+)}");
 
     private final TemplateRegistry registry;
     private final ReferensiService referensi;
@@ -102,7 +106,9 @@ public class DokumenService {
                         item.tipe(),
                         item.kondisi(),
                         item.referensi(),
-                        item.statusReview()))
+                        item.statusReview(),
+                        terkunci(template, item),
+                        alasanKunci(template, item)))
                 .toList();
         DokumenReasoningInfo reasoning = null;
         if (template.reasoning() != null) {
@@ -503,9 +509,62 @@ public class DokumenService {
                 continue;
             }
             bagian.add(new DokumenBagian(
-                    section.id(), section.judul(), section.tipe(), teks, resolved));
+                    section.id(), section.judul(), section.tipe(), teks, resolved,
+                    terkunci(template, section), alasanKunci(template, section)));
         }
         return bagian;
+    }
+
+    private static Set<String> namaNilaiTurunan(DokumenTemplate template) {
+        return template.values().stream()
+                .map(ValueSpec::nama)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private static boolean terkunci(DokumenTemplate template, BagianSpec section) {
+        if ("assessment".equals(section.tipe())) {
+            return true;
+        }
+        Set<String> turunan = namaNilaiTurunan(template);
+        Matcher matcher = PLACEHOLDER.matcher(
+                section.template() == null ? "" : section.template());
+        while (matcher.find()) {
+            if (turunan.contains(matcher.group(1))) {
+                return true;
+            }
+        }
+        Map<String, Object> kondisi = section.kondisi();
+        return kondisi != null
+                && (kondisi.containsKey("inferred_right")
+                        || kondisi.containsKey("all_values_present"));
+    }
+
+    private static String alasanKunci(DokumenTemplate template, BagianSpec section) {
+        if ("assessment".equals(section.tipe())) {
+            return "Catatan verifikasi berasal dari hasil pemeriksaan KB.";
+        }
+        Set<String> turunan = namaNilaiTurunan(template);
+        List<String> dipakai = new ArrayList<>();
+        Matcher matcher = PLACEHOLDER.matcher(
+                section.template() == null ? "" : section.template());
+        while (matcher.find()) {
+            String nama = matcher.group(1);
+            if (turunan.contains(nama) && !dipakai.contains(nama)) {
+                dipakai.add(nama);
+            }
+        }
+        if (!dipakai.isEmpty()) {
+            return "Memuat nilai turunan/inferensi (" + String.join(", ", dipakai)
+                    + "). Ubah data sumber lalu susun ulang.";
+        }
+        Map<String, Object> kondisi = section.kondisi();
+        if (kondisi != null
+                && (kondisi.containsKey("inferred_right")
+                        || kondisi.containsKey("all_values_present"))) {
+            return "Bagian ini bergantung pada hasil inferensi/hitungan. "
+                    + "Ubah data sumber lalu susun ulang.";
+        }
+        return null;
     }
 
     private static Object hakUntukJalur(HasilInferensi hasil, Jalur jalur) {
@@ -622,6 +681,13 @@ public class DokumenService {
             case "keluarga_2_hari" -> "Cuti keluarga 2 hari";
             case "kematian_serumah" -> "Cuti kematian anggota serumah";
             case "melahirkan" -> "Cuti melahirkan";
+            case "CutiTahunan" -> "Cuti tahunan";
+            case "CutiHaid" -> "Cuti haid";
+            case "CutiKeguguran" -> "Cuti keguguran";
+            case "CutiMenikah" -> "Cuti menikah";
+            case "CutiKeluarga" -> "Cuti keluarga";
+            case "CutiKematian" -> "Cuti kematian";
+            case "CutiMelahirkan" -> "Cuti melahirkan";
             default -> String.valueOf(value);
         };
     }

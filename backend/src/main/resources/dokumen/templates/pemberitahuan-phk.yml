@@ -169,8 +169,6 @@ sections:
     {nama_pekerja}
     {jabatan_pekerja}
     {alamat_pekerja}
-
-    Dengan hormat,
   references: []
   source_citations: []
   review_status: administrative
@@ -178,6 +176,8 @@ sections:
   title: Pemberitahuan
   type: paragraph
   template: |-
+    Dengan hormat,
+
     Berdasarkan pertimbangan perusahaan dan ketentuan ketenagakerjaan, surat ini memberitahukan rencana PHK terhadap pekerja berikut.
   references:
   - ktn:PemberitahuanPHK

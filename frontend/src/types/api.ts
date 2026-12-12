@@ -94,6 +94,8 @@ export interface DokumenBagianInfo {
   kondisi?: Record<string, unknown> | null;
   referensi: string[];
   statusReview?: string | null;
+  terkunci?: boolean;
+  alasanKunci?: string | null;
 }
 
 export interface DokumenReasoningInfo {
@@ -132,6 +134,8 @@ export interface DokumenBagian {
   tipe: string;
   teks: string;
   referensi: DokumenReferensi[];
+  terkunci?: boolean;
+  alasanKunci?: string | null;
 }
 
 export interface DokumenInferensi {
