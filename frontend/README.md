@@ -30,14 +30,17 @@ npm run typecheck
 
 ## Alur dokumen
 
-- `GET /ketentuan/dokumen` menyediakan sepuluh preset ontology.
-- `GET /dokumen/templates` menyediakan tujuh varian template schema v1.
+- `GET /ketentuan/dokumen` menyediakan sebelas preset ontology di backend.
+- `GET /dokumen/templates` menyediakan sembilan template schema v1.
+- UI hanya menampilkan preset yang punya template otomatis, yaitu enam kategori.
+- Daftar kategori diturunkan dari katalog template, bukan daftar terpisah.
 - Preset dengan satu template memilih varian otomatis.
 - Preset dengan beberapa template menampilkan pemilih varian.
 - Form dibangun dari `GET /dokumen/templates/{kode}`.
 - `POST /dokumen` mengembalikan draf penuh, nilai turunan, referensi, dan
   peringatan.
-- Preset tanpa template tetap memakai editor manual dan rujukan pasal.
+- Riwayat lama tanpa template tetap dapat dibuka, tetapi tidak ada entry point
+  baru untuk membuat dokumen manual.
 - Riwayat menyimpan `templateKode` agar varian yang dibuka kembali tidak tertukar.
 
 Draf dari backend adalah sumber awal editor. Salin, unduh Markdown, dan simpan

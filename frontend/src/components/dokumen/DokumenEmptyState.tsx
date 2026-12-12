@@ -109,7 +109,7 @@ export default function DokumenEmptyState({
             ) : (
               <p className="rounded-lg border border-dashed border-line-strong bg-surface px-3 py-2 text-[11.5px] text-ink-muted">
                 Coba kata lain seperti <span className="text-ink">cuti</span>,{' '}
-                <span className="text-ink">lembur</span>, atau{' '}
+                <span className="text-ink">upah</span>, atau{' '}
                 <span className="text-ink">phk</span>, atau pilih langsung di bawah.
               </p>
             )}

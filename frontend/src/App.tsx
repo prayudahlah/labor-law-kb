@@ -335,10 +335,10 @@ export default function App() {
             <DokumenEmptyState
               mode={mode}
               onModeChange={gantiMode}
-              presets={dokumen.presets}
+              presets={dokumen.presetsTersedia}
               templates={dokumen.templates}
-              loading={dokumen.loadingPresets}
-              error={dokumen.presetsError}
+              loading={dokumen.loadingPresets || dokumen.loadingTemplates}
+              error={dokumen.presetsError || dokumen.templatesError}
               onPilih={pilihDokumen}
             />
           }
