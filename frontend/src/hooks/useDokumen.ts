@@ -89,6 +89,13 @@ export function useDokumen() {
   const cacheDetail = useRef(new Map<string, DokumenTemplateDetail>());
   const cacheButir = useRef(new Map<string, ButirKetentuan[]>());
 
+  /** Kategori yang punya template otomatis. Sumbernya katalog template,
+   * bukan daftar kategori terpisah, agar UI tidak menawarkan alur manual. */
+  const presetsTersedia = useMemo(() => {
+    const ids = new Set(templates.map((item) => item.preset));
+    return presets.filter((item) => ids.has(item.id));
+  }, [presets, templates]);
+
   const variants = useMemo(
     () => (preset ? templates.filter((item) => item.preset === preset.id) : []),
     [preset, templates],
@@ -474,6 +481,7 @@ export function useDokumen() {
 
   return {
     presets,
+    presetsTersedia,
     loadingPresets,
     presetsError,
     templates,
