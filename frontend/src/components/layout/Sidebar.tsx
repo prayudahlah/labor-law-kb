@@ -1,4 +1,5 @@
 import { APP_NAME, SIDEBAR_TAGLINE } from '../../config/constants';
+import { cx } from '../../lib/cx';
 import type { RecentsApi } from '../../hooks/useRecents';
 import { IconLogo, IconPlus } from '../common/icons';
 import FilterChips from './FilterChips';
@@ -12,6 +13,8 @@ type Props = {
   onHapus: (id: string) => void;
   onHapusSemua: () => void;
   onNewChat: () => void;
+  open?: boolean;
+  onClose?: () => void;
 };
 
 export default function Sidebar({
@@ -21,9 +24,26 @@ export default function Sidebar({
   onHapus,
   onHapusSemua,
   onNewChat,
+  open = false,
+  onClose,
 }: Props) {
   return (
-    <aside className="flex h-full w-[284px] shrink-0 flex-col border-r border-line bg-surface-muted">
+    <aside
+      className={cx(
+        'fixed inset-y-0 left-0 z-40 flex h-full w-[284px] shrink-0 flex-col border-r border-line bg-surface-muted transition-transform lg:static lg:z-auto lg:translate-x-0',
+        open ? 'translate-x-0' : '-translate-x-full',
+      )}
+    >
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup menu"
+          className="absolute right-2 top-2 rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-ink-muted lg:hidden"
+        >
+          Tutup
+        </button>
+      )}
       <div className="px-4 pt-4">
         {/* Logo */}
         <div className="flex items-center gap-2.5">

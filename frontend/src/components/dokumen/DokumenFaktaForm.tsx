@@ -1,6 +1,16 @@
 import { cx } from '../../lib/cx';
 import { labelPilihan } from '../../lib/dokumen';
-import { tampilField, wajibAktif } from '../../lib/dokumenForm';
+import {
+  bulanDariTahunBulan,
+  formatRupiahInput,
+  helpField,
+  kelompokkanField,
+  labelField,
+  parseRupiahInput,
+  tahunBulanDariBulan,
+  tampilField,
+  wajibAktif,
+} from '../../lib/dokumenForm';
 import type { DokumenFieldInfo } from '../../types/api';
 
 type Props = {
@@ -8,8 +18,13 @@ type Props = {
   fakta: Record<string, unknown>;
   onUbah: (nama: string, nilai: unknown) => void;
   onSusun: () => void;
+  onIsiContoh?: () => void;
+  onGunakanPerusahaan?: () => void;
+  onHapusPerusahaan?: () => void;
+  adaPerusahaan?: boolean;
   loading: boolean;
   error?: string | null;
+  fieldErrors?: Record<string, string>;
   adaDraf: boolean;
 };
 
@@ -28,155 +43,280 @@ function batasBawah(field: DokumenFieldInfo): number | undefined {
   return field.minimum ?? undefined;
 }
 
+function TenureInput({
+  field,
+  nilai,
+  onUbah,
+  disabled,
+}: {
+  field: DokumenFieldInfo;
+  nilai: unknown;
+  onUbah: (nama: string, nilai: unknown) => void;
+  disabled: boolean;
+}) {
+  const { tahun, bulan } = tahunBulanDariBulan(nilai);
+  return (
+    <div className="grid grid-cols-2 gap-1.5">
+      <label className="flex flex-col gap-0.5">
+        <span className="text-[10px] text-ink-muted">Tahun</span>
+        <input
+          type="number"
+          min={0}
+          value={tahun}
+          disabled={disabled}
+          onChange={(event) =>
+            onUbah(field.nama, bulanDariTahunBulan(event.target.value, bulan))
+          }
+          className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none focus:border-navy-light"
+        />
+      </label>
+      <label className="flex flex-col gap-0.5">
+        <span className="text-[10px] text-ink-muted">Bulan</span>
+        <input
+          type="number"
+          min={0}
+          max={11}
+          value={bulan}
+          disabled={disabled}
+          onChange={(event) =>
+            onUbah(field.nama, bulanDariTahunBulan(tahun, event.target.value))
+          }
+          className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none focus:border-navy-light"
+        />
+      </label>
+    </div>
+  );
+}
+
 /** Form dinamis dari metadata template. */
 export default function DokumenFaktaForm({
   fields,
   fakta,
   onUbah,
   onSusun,
+  onIsiContoh,
+  onGunakanPerusahaan,
+  onHapusPerusahaan,
+  adaPerusahaan = false,
   loading,
   error,
+  fieldErrors = {},
   adaDraf,
 }: Props) {
-  const terlihat = fields.filter((field) => tampilField(field, fakta));
+  const grup = kelompokkanField(fields).filter((item) =>
+    item.fields.some((field) => tampilField(field, fakta)),
+  );
 
   return (
-    <div className="shrink-0 border-b border-line bg-surface-muted/60 px-3 py-2">
-      <div className="mb-2 flex items-center justify-between gap-2">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-            Data dokumen
-          </h3>
-          <p className="mt-0.5 text-[10.5px] text-ink-muted">
-            Isi field yang relevan. Backend tetap memeriksa kelengkapan dan tipe.
+          <h3 className="text-[13px] font-semibold text-ink">Isi data dokumen</h3>
+          <p className="mt-0.5 text-[11px] text-ink-muted">
+            Bagian bertanda * wajib diisi. Data lain dapat dilengkapi kemudian.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {adaPerusahaan && onGunakanPerusahaan && (
+            <button
+              type="button"
+              onClick={onGunakanPerusahaan}
+              disabled={loading}
+              className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink hover:border-navy-soft hover:bg-navy-soft disabled:opacity-50"
+            >
+              Gunakan data perusahaan
+            </button>
+          )}
+          {adaPerusahaan && onHapusPerusahaan && (
+            <button
+              type="button"
+              onClick={onHapusPerusahaan}
+              disabled={loading}
+              className="rounded-lg border border-line bg-surface px-2.5 py-1 text-[10.5px] font-medium text-ink-muted hover:border-danger hover:text-danger disabled:opacity-50"
+            >
+              Hapus data perusahaan
+            </button>
+          )}
+          {onIsiContoh && (
+            <button
+              type="button"
+              onClick={onIsiContoh}
+              disabled={loading}
+              className="rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink hover:border-navy-soft hover:bg-navy-soft disabled:opacity-50"
+            >
+              Isi contoh data
+            </button>
+          )}
+        </div>
+      </div>
+
+      {grup.map((item) => {
+        const adaWajib = item.fields.some((field) => wajibAktif(field, fakta));
+        return (
+          <details
+            key={item.id}
+            open={adaWajib || item.id === 'company'}
+            className="rounded-xl border border-line bg-surface"
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2">
+              <span className="text-[12px] font-semibold text-ink">{item.judul}</span>
+              {adaWajib && (
+                <span className="rounded-full bg-gold-soft px-1.5 py-0.5 text-[9px] font-medium text-gold-text">
+                  wajib
+                </span>
+              )}
+              {item.deskripsi && (
+                <span className="hidden text-[10.5px] text-ink-muted sm:inline">
+                  {item.deskripsi}
+                </span>
+              )}
+            </summary>
+            <div className="grid gap-2.5 border-t border-line px-3 py-3 sm:grid-cols-2">
+              {item.fields
+                .filter((field) => tampilField(field, fakta))
+                .map((field) => {
+                  const wajib = wajibAktif(field, fakta);
+                  const nilai = fakta[field.nama];
+                  const id = `dok-${field.nama}`;
+                  const bantuan = helpField(field);
+                  const salah = fieldErrors[field.nama];
+                  const kelas = cx(
+                    'rounded-lg border bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none transition focus:border-navy-light',
+                    salah ? 'border-danger bg-danger-soft' : 'border-line-strong',
+                  );
+
+                  return (
+                    <label
+                      key={field.nama}
+                      htmlFor={id}
+                      className={cx(
+                        'flex flex-col gap-1',
+                        field.tipe === 'textarea' && 'sm:col-span-2',
+                      )}
+                    >
+                      <span className="text-[11px] font-medium text-ink">
+                        {labelField(field)}
+                        {wajib ? ' *' : ''}
+                        {field.format === 'idr' ? ' (Rp)' : ''}
+                      </span>
+
+                      {field.nama === 'masa_kerja_bulan' ? (
+                        <TenureInput field={field} nilai={nilai} onUbah={onUbah} disabled={loading} />
+                      ) : field.tipe === 'textarea' ? (
+                        <textarea
+                          id={id}
+                          value={teksNilai(nilai)}
+                          onChange={(event) => onUbah(field.nama, event.target.value)}
+                          rows={2}
+                          disabled={loading}
+                          className={cx(kelas, 'min-h-[48px] resize-y')}
+                        />
+                      ) : field.tipe === 'select' ? (
+                        <select
+                          id={id}
+                          value={teksNilai(nilai)}
+                          onChange={(event) => onUbah(field.nama, event.target.value)}
+                          disabled={loading}
+                          className={kelas}
+                        >
+                          <option value="">Pilih…</option>
+                          {field.pilihan.map((pilihan) => (
+                            <option key={pilihan} value={pilihan}>
+                              {labelPilihan(pilihan)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : field.tipe === 'boolean' ? (
+                        <span className="flex min-h-[34px] items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5">
+                          <input
+                            id={id}
+                            type="checkbox"
+                            checked={nilai === true || nilai === 'true'}
+                            onChange={(event) => onUbah(field.nama, event.target.checked)}
+                            disabled={loading}
+                            className="h-4 w-4 accent-navy"
+                          />
+                          <span className="text-[12px] text-ink">
+                            {nilai === true || nilai === 'true' ? 'Ya' : 'Tidak'}
+                          </span>
+                        </span>
+                      ) : (
+                        <input
+                          id={id}
+                          type={
+                            field.tipe === 'date'
+                              ? 'date'
+                              : field.tipe === 'time'
+                                ? 'time'
+                                : field.tipe === 'integer' || field.tipe === 'decimal'
+                                  ? 'text'
+                                  : 'text'
+                          }
+                          inputMode={
+                            field.format === 'idr' || field.tipe === 'decimal'
+                              ? 'numeric'
+                              : field.tipe === 'integer'
+                                ? 'numeric'
+                                : undefined
+                          }
+                          min={batasBawah(field)}
+                          max={field.maximum ?? undefined}
+                          value={
+                            field.format === 'idr'
+                              ? formatRupiahInput(nilai)
+                              : teksNilai(nilai)
+                          }
+                          onChange={(event) =>
+                            onUbah(
+                              field.nama,
+                              field.format === 'idr'
+                                ? parseRupiahInput(event.target.value)
+                                : event.target.value,
+                            )
+                          }
+                          disabled={loading}
+                          className={kelas}
+                        />
+                      )}
+
+                      {bantuan && (
+                        <span className="text-[10px] leading-4 text-ink-muted">{bantuan}</span>
+                      )}
+                      {field.harusSama !== undefined && field.harusSama !== null && (
+                        <span className="text-[10px] text-ink-muted">
+                          Wajib dikonfirmasi sebelum dokumen dibuat.
+                        </span>
+                      )}
+                      {salah && (
+                        <span className="text-[10.5px] font-medium text-danger">{salah}</span>
+                      )}
+                    </label>
+                  );
+                })}
+            </div>
+          </details>
+        );
+      })}
+
+      {error && (
+        <p className="rounded-lg border border-danger/40 bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
+          {error}
+        </p>
+      )}
+
+      <div className="sticky bottom-0 rounded-xl border border-line bg-surface/95 p-3 shadow-card backdrop-blur">
         <button
           type="button"
           onClick={onSusun}
           disabled={loading}
-          className="shrink-0 rounded-lg bg-navy px-3 py-1.5 text-[11.5px] font-medium text-ink-inverse transition hover:bg-navy-hover disabled:bg-line-strong disabled:text-surface"
+          className="w-full rounded-lg bg-navy px-4 py-2.5 text-[13px] font-semibold text-ink-inverse transition hover:bg-navy-hover disabled:bg-line-strong disabled:text-surface"
         >
-          {loading ? 'Menyusun…' : adaDraf ? 'Susun ulang' : 'Susun draf'}
+          {loading ? 'Menyusun draf…' : adaDraf ? 'Susun ulang draf' : 'Susun draf'}
         </button>
-      </div>
-
-      <div className="max-h-[310px] overflow-auto pr-1">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {terlihat.map((field) => {
-            const wajib = wajibAktif(field, fakta);
-            const nilai = fakta[field.nama];
-            const id = `dok-${field.nama}`;
-            const kelas = 'rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] text-ink outline-none transition focus:border-navy-light';
-
-            return (
-              <label
-                key={field.nama}
-                htmlFor={id}
-                className={cx(
-                  'flex flex-col gap-1',
-                  field.tipe === 'textarea' && 'sm:col-span-2',
-                )}
-              >
-                <span className="text-[10.5px] font-medium text-ink-muted">
-                  {field.label}
-                  {wajib ? ' *' : ''}
-                  {field.format === 'idr' ? ' (Rp)' : ''}
-                </span>
-
-                {field.tipe === 'textarea' ? (
-                  <textarea
-                    id={id}
-                    value={teksNilai(nilai)}
-                    onChange={(event) => onUbah(field.nama, event.target.value)}
-                    rows={2}
-                    disabled={loading}
-                    className={cx(kelas, 'min-h-[44px] resize-y')}
-                  />
-                ) : field.tipe === 'select' ? (
-                  <select
-                    id={id}
-                    value={teksNilai(nilai)}
-                    onChange={(event) => onUbah(field.nama, event.target.value)}
-                    disabled={loading}
-                    className={kelas}
-                  >
-                    <option value="">Pilih…</option>
-                    {field.pilihan.map((pilihan) => (
-                      <option key={pilihan} value={pilihan}>
-                        {labelPilihan(pilihan)}
-                      </option>
-                    ))}
-                  </select>
-                ) : field.tipe === 'boolean' ? (
-                  <span className="flex min-h-[30px] items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5">
-                    <input
-                      id={id}
-                      type="checkbox"
-                      checked={nilai === true || nilai === 'true'}
-                      onChange={(event) => onUbah(field.nama, event.target.checked)}
-                      disabled={loading}
-                      className="h-3.5 w-3.5 accent-navy"
-                    />
-                    <span className="text-[12px] text-ink">
-                      {nilai === true || nilai === 'true' ? 'Ya' : 'Tidak'}
-                    </span>
-                  </span>
-                ) : (
-                  <input
-                    id={id}
-                    type={
-                      field.tipe === 'date'
-                        ? 'date'
-                        : field.tipe === 'time'
-                          ? 'time'
-                          : field.tipe === 'integer' || field.tipe === 'decimal'
-                            ? 'number'
-                            : 'text'
-                    }
-                    inputMode={
-                      field.tipe === 'integer' || field.tipe === 'decimal'
-                        ? 'decimal'
-                        : undefined
-                    }
-                    min={batasBawah(field)}
-                    max={field.maximum ?? undefined}
-                    step={
-                      field.tipe === 'integer'
-                        ? 1
-                        : field.tipe === 'decimal'
-                          ? 0.01
-                          : undefined
-                    }
-                    value={teksNilai(nilai)}
-                    onChange={(event) => onUbah(field.nama, event.target.value)}
-                    disabled={loading}
-                    className={kelas}
-                  />
-                )}
-
-                {field.harusSama !== undefined && field.harusSama !== null && (
-                  <span className="text-[10px] text-ink-muted">
-                    Harus bernilai {String(field.harusSama)}.
-                  </span>
-                )}
-              </label>
-            );
-          })}
-        </div>
-
-        {terlihat.length === 0 && (
-          <p className="text-[11.5px] text-ink-muted">
-            Tidak ada field untuk varian ini.
-          </p>
-        )}
-      </div>
-
-      {error && (
-        <p className="mt-2 rounded-lg border border-danger/40 bg-danger-soft px-2.5 py-1.5 text-[11px] text-danger">
-          {error}
+        <p className="mt-1.5 text-center text-[10px] text-ink-muted">
+          Data yang dihitung sistem tidak dapat diedit langsung di dokumen.
         </p>
-      )}
+      </div>
     </div>
   );
 }

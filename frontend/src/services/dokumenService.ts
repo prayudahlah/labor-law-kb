@@ -27,8 +27,14 @@ export function detailTemplate(kode: string): Promise<DokumenTemplateDetail> {
 }
 
 /** POST /ketentuan dengan `dokumen` — daftar pasal yang perlu dipertimbangkan. */
-export async function ketentuanDokumen(id: string): Promise<ButirKetentuan[]> {
-  const hasil = await postJSON<KetentuanResponse>('/ketentuan', { dokumen: id });
+export async function ketentuanDokumen(
+  id: string,
+  narasi = false,
+): Promise<ButirKetentuan[]> {
+  const hasil = await postJSON<KetentuanResponse>('/ketentuan', {
+    dokumen: id,
+    narasi,
+  });
   return hasil.butir ?? [];
 }
 

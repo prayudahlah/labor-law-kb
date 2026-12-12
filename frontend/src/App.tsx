@@ -24,6 +24,7 @@ export default function App() {
   const health = useHealth();
 
   const [mode, setMode] = useState<Mode>('chat');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   /** Mode saat thread dibuka — thread hanya tampil bila masih cocok dengan chip mode. */
   const [threadMode, setThreadMode] = useState<Mode | null>(null);
@@ -86,8 +87,9 @@ export default function App() {
         const draf = item.messages.find((pesan) => pesan.draf)?.draf;
         const kodeTemplate = item.templateKode ?? draf?.dokumen;
         if (kodeTemplate) dokumen.pilihTemplate(kodeTemplate);
-        if (draf) dokumen.muatDraf(draf);
+        if (draf) dokumen.muatDraf(draf, item.modelDokumen);
         if (item.fakta) dokumen.muatFakta(item.fakta);
+        dokumen.muatFaktaTerakhir(item.faktaTerakhir);
         dokumen.muatJudul(item.title);
         dokumen.muatHeader(item.header ?? false);
         dokumen.muatDrafTeks(
@@ -110,6 +112,7 @@ export default function App() {
         setActiveId(item.id);
         setThreadMode(null);
         setMode('dokumen');
+        setSidebarOpen(false);
         return;
       }
     }
@@ -134,6 +137,7 @@ export default function App() {
         setActiveId(item.id);
         setThreadMode(null);
         setMode('dokumen');
+        setSidebarOpen(false);
         return;
       }
     }
@@ -168,6 +172,7 @@ export default function App() {
   };
 
   const pilihDokumen = (preset: Parameters<typeof dokumen.pilih>[0]) => {
+    setSidebarOpen(false);
     setActiveDokId(null);
     setChecklistAwal(null);
     // Sesi kerja baru: centang dari dokumen sebelumnya tidak boleh ikut terbawa.
@@ -260,6 +265,8 @@ export default function App() {
       messages: pesan,
       pasal,
       drafTeks: tambahan.drafTeks ?? dokumen.drafTeks,
+      modelDokumen: dokumen.modelDokumen ?? undefined,
+      faktaTerakhir: dokumen.faktaTerakhir ?? undefined,
       ringkasan: teksRingkasan,
       header: template ? undefined : dokumen.headerAktif,
     });
@@ -304,10 +311,20 @@ export default function App() {
         onHapus={hapusRecent}
         onHapusSemua={hapusSemuaRecent}
         onNewChat={bukaBaru}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Tutup menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-navy/30 lg:hidden"
+        />
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar health={health} onNewChat={bukaBaru} />
+        <TopBar health={health} onNewChat={bukaBaru} onMenu={() => setSidebarOpen(true)} />
         <MainArea
           mode={mode}
           onModeChange={gantiMode}
@@ -332,6 +349,7 @@ export default function App() {
                 butir={dokumen.butir}
                 loadingButir={dokumen.loadingButir}
                 butirError={dokumen.butirError}
+                onMuatButir={dokumen.muatButir}
                 templates={dokumen.templates}
                 loadingTemplates={dokumen.loadingTemplates}
                 templatesError={dokumen.templatesError}
@@ -346,13 +364,17 @@ export default function App() {
                 onUlangDetail={dokumen.ulangDetail}
                 fakta={dokumen.fakta}
                 faktaBerubah={dokumen.faktaBerubah}
+                tanpaSnapshot={dokumen.tanpaSnapshot}
                 onUbahFakta={dokumen.ubahFakta}
                 draf={dokumen.draf}
+                modelDokumen={dokumen.modelDokumen}
+                onUbahModel={dokumen.ubahModelDokumen}
                 drafTeks={dokumen.drafTeks}
                 onUbahDrafTeks={dokumen.ubahDrafTeks}
                 loadingDraf={dokumen.loadingDraf}
                 drafError={dokumen.drafError}
-                onSusun={() => void dokumen.susun(dokumen.sesiKerja)}
+                fieldErrors={dokumen.fieldErrors}
+                onSusun={() => dokumen.susun(dokumen.sesiKerja)}
                 judul={dokumen.judul}
                 onUbahJudul={dokumen.ubahJudul}
                 headerAktif={dokumen.headerAktif}
@@ -363,6 +385,9 @@ export default function App() {
                   void simpanDokumen({ drafTeks: dokumen.drafTeks, pasal })
                 }
                 onKembali={dokumen.kembali}
+                onGunakanPerusahaan={dokumen.gunakanPerusahaan}
+                onHapusPerusahaan={dokumen.hapusPerusahaan}
+                adaPerusahaan={Boolean(dokumen.perusahaan)}
                 entriTersimpan={entriTersimpan}
               />
             ) : undefined

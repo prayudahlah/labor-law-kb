@@ -52,12 +52,17 @@ public class NarasiService {
     }
 
     public String retrieval(List<String> topik, List<ButirKetentuan> butir) {
+        return retrieval(topik, butir, true);
+    }
+
+    public String retrieval(
+            List<String> topik, List<ButirKetentuan> butir, boolean pakaiLlm) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("mode", "retrieval");
         payload.put("scope", Map.of("topik", topik));
         payload.put("butir", butir);
         payload.put("catatan", "Daftar ketentuan, bukan nasihat hukum.");
-        String llm = llmRapikan(payload);
+        String llm = pakaiLlm ? llmRapikan(payload) : null;
         if (llm != null) {
             return llm;
         }
@@ -75,12 +80,17 @@ public class NarasiService {
     }
 
     public String retrievalDokumen(String dokumen, List<ButirKetentuan> butir) {
+        return retrievalDokumen(dokumen, butir, true);
+    }
+
+    public String retrievalDokumen(
+            String dokumen, List<ButirKetentuan> butir, boolean pakaiLlm) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("mode", "retrieval");
         payload.put("scope", Map.of("dokumen", dokumen));
         payload.put("butir", butir);
         payload.put("catatan", "Daftar ketentuan, bukan nasihat hukum.");
-        String llm = llmRapikan(payload);
+        String llm = pakaiLlm ? llmRapikan(payload) : null;
         if (llm != null) {
             return llm;
         }

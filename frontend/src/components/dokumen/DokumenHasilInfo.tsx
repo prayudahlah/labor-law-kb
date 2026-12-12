@@ -64,7 +64,11 @@ export default function DokumenHasilInfo({ draf, fields, diedit = false }: Props
           Draf
         </span>
         {draf.status && (
-          <span className="text-[10.5px] text-ink-muted">{draf.status}</span>
+          <span className="text-[10.5px] text-ink-muted">
+            {draf.status === 'draft_pending_expert_review'
+              ? 'Draf, menunggu review ahli'
+              : draf.status.replace(/_/g, ' ')}
+          </span>
         )}
         <span className="text-[10.5px] text-ink-muted">
           {draf.lengkap === false ? 'Belum lengkap' : 'Data wajib terisi'}

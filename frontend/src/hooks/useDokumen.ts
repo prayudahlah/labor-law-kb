@@ -8,6 +8,11 @@ import {
   susunDokumen,
 } from '../services/dokumenService';
 import { faktaTerpilih, kunciFakta } from '../lib/dokumenForm';
+import {
+  buatModel,
+  serialisasiMarkdown,
+  type ModelDokumen,
+} from '../lib/komposisiDokumen';
 import type {
   ButirKetentuan,
   DokumenPreset,
@@ -79,8 +84,11 @@ export function useDokumen() {
   const [fakta, setFakta] = useState<Record<string, unknown>>({});
   const [faktaTerakhir, setFaktaTerakhir] = useState<Record<string, unknown> | null>(null);
   const [draf, setDraf] = useState<DokumenResponse | null>(null);
+  const [modelDokumen, setModelDokumen] = useState<ModelDokumen | null>(null);
+  const [perusahaan, setPerusahaan] = useState<Record<string, string> | null>(null);
   const [loadingDraf, setLoadingDraf] = useState(false);
   const [drafError, setDrafError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [ringkasan, setRingkasan] = useState<string | null>(null);
   const [ringkasanTampil, setRingkasanTampil] = useState(false);
   const [ringkasanAwal, setRingkasanAwal] = useState<string | null>(null);
@@ -93,6 +101,8 @@ export function useDokumen() {
 
   /** Menaikkan nomor ini membatalkan respons generate yang sudah basi. */
   const generasi = useRef(0);
+  const cacheDetail = useRef(new Map<string, DokumenTemplateDetail>());
+  const cacheButir = useRef(new Map<string, ButirKetentuan[]>());
 
   const variants = useMemo(
     () => (preset ? templates.filter((item) => item.preset === preset.id) : []),
@@ -109,6 +119,7 @@ export function useDokumen() {
   const faktaBerubah =
     Boolean(draf && faktaTerakhir) &&
     kunciFakta(faktaSaatIni) !== kunciFakta(faktaTerakhir ?? {});
+  const tanpaSnapshot = Boolean(draf && !faktaTerakhir);
 
   useEffect(() => {
     let hidup = true;
@@ -148,32 +159,50 @@ export function useDokumen() {
 
   const idTerpilih = preset?.id;
 
+  const templateUntukPresetAktif = useMemo(
+    () => (idTerpilih ? templates.some((item) => item.preset === idTerpilih) : false),
+    [idTerpilih, templates],
+  );
+
+  const muatButir = useCallback(
+    async (dokumenId: string) => {
+      const cache = cacheButir.current.get(dokumenId);
+      if (cache) {
+        setButir(cache);
+        return cache;
+      }
+      setLoadingButir(true);
+      setButirError(null);
+      try {
+        const list = await ketentuanDokumen(dokumenId, false);
+        cacheButir.current.set(dokumenId, list);
+        setButir(list);
+        return list;
+      } catch (err) {
+        setButir([]);
+        setButirError(pesanGalat(err));
+        return [];
+      } finally {
+        setLoadingButir(false);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!idTerpilih) {
       setButir([]);
       setButirError(null);
       return;
     }
-    let hidup = true;
-    setLoadingButir(true);
-    setButirError(null);
-    ketentuanDokumen(idTerpilih)
-      .then((list) => {
-        if (hidup) setButir(list);
-      })
-      .catch((err) => {
-        if (hidup) {
-          setButir([]);
-          setButirError(pesanGalat(err));
-        }
-      })
-      .finally(() => {
-        if (hidup) setLoadingButir(false);
-      });
-    return () => {
-      hidup = false;
-    };
-  }, [idTerpilih]);
+    if (loadingTemplates) return;
+    if (templateUntukPresetAktif) {
+      setButir([]);
+      setLoadingButir(false);
+      return;
+    }
+    void muatButir(idTerpilih);
+  }, [idTerpilih, loadingTemplates, muatButir, templateUntukPresetAktif]);
 
   /** Pilih otomatis bila preset hanya punya satu varian. */
   useEffect(() => {
@@ -192,11 +221,21 @@ export function useDokumen() {
       return;
     }
     let hidup = true;
+    const cache = cacheDetail.current.get(templateKode);
+    if (cache && detailVersi === 0) {
+      setTemplateDetail(cache);
+      setLoadingDetail(false);
+      setDetailError(null);
+      return () => {
+        hidup = false;
+      };
+    }
     setLoadingDetail(true);
     setDetailError(null);
     setTemplateDetail(null);
     detailTemplate(templateKode)
       .then((detail) => {
+        cacheDetail.current.set(templateKode, detail);
         if (hidup) setTemplateDetail(detail);
       })
       .catch((err) => {
@@ -213,19 +252,10 @@ export function useDokumen() {
     };
   }, [templateKode, detailVersi]);
 
-  /**
-   * Setelah membuka riwayat, samakan snapshot dengan fakta yang dipulihkan
-   * agar tidak langsung memunculkan peringatan "form berubah".
-   */
-  useEffect(() => {
-    if (draf && templateDetail && faktaTerakhir === null) {
-      setFaktaTerakhir(faktaTerpilih(templateDetail, fakta));
-    }
-  }, [draf, fakta, faktaTerakhir, templateDetail]);
-
   const bersihkanDraf = useCallback(() => {
     generasi.current += 1;
     setDraf(null);
+    setModelDokumen(null);
     setDrafError(null);
     setLoadingDraf(false);
     setFakta({});
@@ -292,6 +322,12 @@ export function useDokumen() {
 
   const ubahFakta = useCallback((nama: string, nilai: unknown) => {
     setFakta((lama) => ({ ...lama, [nama]: nilai }));
+    setFieldErrors((lama) => {
+      if (!lama[nama]) return lama;
+      const berikut = { ...lama };
+      delete berikut[nama];
+      return berikut;
+    });
   }, []);
 
   const ubahJudul = useCallback((nilai: string) => {
@@ -333,6 +369,7 @@ export function useDokumen() {
 
       setLoadingDraf(true);
       setDrafError(null);
+      setFieldErrors({});
       try {
         const hasil = await susunDokumen({
           sesi,
@@ -341,14 +378,41 @@ export function useDokumen() {
           fakta: isi,
         });
         if (generasi.current !== nomor) return null;
+        const model = buatModel(hasil, kode);
         setDraf(hasil);
-        setDrafTeks(hasil.template ?? '');
+        setModelDokumen(model);
+        setDrafTeks(serialisasiMarkdown(model));
         setJudul(hasil.judul ?? '');
         setFaktaTerakhir(isi);
+        const dataPerusahaan: Record<string, string> = {};
+        for (const kunci of [
+          'nama_perusahaan',
+          'alamat_perusahaan',
+          'kontak_perusahaan',
+          'nama_penandatangan',
+          'jabatan_penandatangan',
+        ]) {
+          const nilai = isi[kunci];
+          if (typeof nilai === 'string' && nilai.trim()) dataPerusahaan[kunci] = nilai;
+        }
+        if (Object.keys(dataPerusahaan).length > 0) setPerusahaan(dataPerusahaan);
         return hasil;
       } catch (err) {
         if (generasi.current === nomor) {
           setDrafError(pesanGalat(err));
+          const detail = (err as { detail?: unknown } | null)?.detail;
+          if (Array.isArray(detail)) {
+            const peta: Record<string, string> = {};
+            for (const item of detail) {
+              if (!item || typeof item !== 'object') continue;
+              const loc = (item as { loc?: unknown }).loc;
+              const msg = (item as { msg?: unknown }).msg;
+              if (!Array.isArray(loc) || typeof msg !== 'string') continue;
+              const field = [...loc].reverse().find((bagian) => typeof bagian === 'string');
+              if (typeof field === 'string') peta[field] = msg;
+            }
+            setFieldErrors(peta);
+          }
         }
         return null;
       } finally {
@@ -361,9 +425,11 @@ export function useDokumen() {
   );
 
   const muatDraf = useCallback(
-    (hasil: DokumenResponse) => {
+    (hasil: DokumenResponse, modelTersimpan?: ModelDokumen | null) => {
+      const model = modelTersimpan ?? buatModel(hasil, hasil.dokumen);
       setDraf(hasil);
-      setDrafTeks(hasil.template ?? '');
+      setModelDokumen(model);
+      setDrafTeks(serialisasiMarkdown(model));
       setDrafError(null);
       setFaktaTerakhir(null);
       if (!templateKode) {
@@ -373,6 +439,28 @@ export function useDokumen() {
     },
     [templates, templateKode],
   );
+
+  const gunakanPerusahaan = useCallback(() => {
+    if (perusahaan) setFakta((lama) => ({ ...lama, ...perusahaan }));
+  }, [perusahaan]);
+
+  const hapusPerusahaan = useCallback(() => setPerusahaan(null), []);
+
+  const ubahModelDokumen = useCallback((model: ModelDokumen) => {
+    setModelDokumen(model);
+    setDrafTeks(serialisasiMarkdown(model));
+  }, []);
+
+  const muatFaktaTerakhir = useCallback(
+    (nilai: Record<string, unknown> | undefined) => {
+      setFaktaTerakhir(nilai ? { ...nilai } : null);
+    },
+    [],
+  );
+
+  const muatModelDokumen = useCallback((model: ModelDokumen | undefined) => {
+    if (model) setModelDokumen(model);
+  }, []);
 
   const tampilkanRingkasan = useCallback((teks: string, dasar = '') => {
     setRingkasan(teks);
@@ -411,15 +499,25 @@ export function useDokumen() {
     butirError,
     templateKode,
     templateDetail,
+    muatButir,
     loadingDetail,
     detailError,
     pilihTemplate,
     ulangDetail,
     fakta,
+    faktaTerakhir,
+    perusahaan,
+    gunakanPerusahaan,
+    hapusPerusahaan,
     faktaBerubah,
+    tanpaSnapshot,
     draf,
+    modelDokumen,
+    ubahModelDokumen,
+    muatModelDokumen,
     loadingDraf,
     drafError,
+    fieldErrors,
     ringkasan,
     judul,
     headerAktif,
@@ -437,6 +535,7 @@ export function useDokumen() {
     ubahDrafTeks,
     muatDrafTeks,
     muatFakta,
+    muatFaktaTerakhir,
     susun,
     muatDraf,
     ringkasanTampil,

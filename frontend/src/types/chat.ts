@@ -1,4 +1,5 @@
 import type { Mode } from './app';
+import type { ModelDokumen } from '../lib/komposisiDokumen';
 
 export type ChatRole = 'user' | 'assistant';
 
@@ -31,6 +32,10 @@ export type Recent = {
   pasal?: string[];
   /** Entri mode dokumen: teks draf yang ditulis user (editor). */
   drafTeks?: string;
+  /** Entri mode dokumen: model terstruktur untuk preview dan export. */
+  modelDokumen?: ModelDokumen;
+  /** Fakta efektif yang dipakai generate terakhir. */
+  faktaTerakhir?: Record<string, unknown>;
   /** Entri mode dokumen: teks ringkasan yang disimpan. */
   ringkasan?: string;
   /** Entri mode dokumen: header (judul + jenis) ditampilkan di draf. */

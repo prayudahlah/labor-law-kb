@@ -39,6 +39,19 @@ class KetentuanControllerTest {
     }
 
     @Test
+    void narasiFalseTetapMengembalikanButirTerstruktur() throws Exception {
+        mockMvc.perform(post("/ketentuan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"dokumen":"DokumenPKWT","narasi":false}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("retrieval"))
+                .andExpect(jsonPath("$.butir", not(empty())))
+                .andExpect(jsonPath("$.butir[0].pasal", not(emptyString())));
+    }
+
+    @Test
     void topikTidakDikenal() throws Exception {
         mockMvc.perform(post("/ketentuan")
                         .contentType(MediaType.APPLICATION_JSON)
