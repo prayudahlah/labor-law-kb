@@ -339,11 +339,57 @@ public class DokumenValidator {
         if (aturan.contains("review_company_policy")) {
             peringatan.add("Kebijakan perusahaan pada peraturan perusahaan perlu dicek manual.");
         }
+        if (aturan.contains("effective_date_order_review")) {
+            LocalDate surat = tanggalAtauNull(nilai.get("tanggal_surat"));
+            LocalDate berlaku = tanggalAtauNull(nilai.get("tanggal_berlaku"));
+            if (surat != null && berlaku != null && berlaku.isBefore(surat)) {
+                peringatan.add("Tanggal berlaku mendahului tanggal surat. "
+                        + "Periksa dasar dan prosedur penerapan surut sebelum dokumen dipakai.");
+            }
+        }
         if (aturan.contains("effective_date_review")) {
             peringatan.add("Tanggal efektif PHK perlu dicek manual terhadap prosedur yang berlaku.");
         }
         if (aturan.contains("no_calendar_day_subtraction")) {
             // Sengaja tidak menghitung tanggal: durasi cuti adalah input pengguna.
+        }
+
+        if (aturan.contains("positive_wage_total")) {
+            BigDecimal pokok = Kondisi.angka(nilai.get("gaji_pokok"));
+            BigDecimal tetap = Kondisi.angka(nilai.get("tunjangan_tetap"));
+            BigDecimal tidakTetap = Kondisi.angka(nilai.get("tunjangan_tidak_tetap"));
+            if (pokok != null && tetap != null && tidakTetap != null) {
+                BigDecimal total = pokok.add(tetap).add(tidakTetap);
+                if (total.signum() <= 0) {
+                    errors.add(error("gaji_pokok",
+                            "Total upah harus lebih dari 0", nilai.get("gaji_pokok")));
+                }
+            }
+        }
+
+        if (aturan.contains("wage_composition_review")) {
+            BigDecimal pokok = Kondisi.angka(nilai.get("gaji_pokok"));
+            BigDecimal tetap = Kondisi.angka(nilai.get("tunjangan_tetap"));
+            if (pokok != null && tetap != null) {
+                BigDecimal dasar = pokok.add(tetap);
+                if (dasar.signum() > 0) {
+                    BigDecimal batas = dasar.multiply(BigDecimal.valueOf(0.75));
+                    if (pokok.compareTo(batas) < 0) {
+                        peringatan.add("Upah pokok kurang dari 75% dari upah pokok + tunjangan tetap; "
+                                + "periksa komposisi upah terhadap ketentuan yang berlaku.");
+                    }
+                }
+            }
+        }
+
+        if (aturan.contains("minimum_wage_review")) {
+            BigDecimal minimum = Kondisi.angka(nilai.get("upah_minimum"));
+            if (minimum == null) {
+                peringatan.add("UMP/UMK tidak diisi; kesesuaian upah minimum belum diperiksa.");
+            } else {
+                peringatan.add("UMP/UMK yang diisi tidak diverifikasi sistem; "
+                        + "kesesuaian upah minimum perlu dicek manual.");
+            }
         }
 
         if (aturan.contains("nonnegative_wage_components")) {

@@ -51,6 +51,7 @@ const KOMPENSASI_TABEL = new Set(['pesangon', 'upmk']);
 export function profilDokumen(kode: string): ProfilDokumen {
   if (kode === 'pkwt' || kode === 'pkwtt') return 'kontrak';
   if (kode === 'peraturan_perusahaan') return 'peraturan';
+  if (kode === 'penetapan_upah' || kode === 'penyesuaian_upah') return 'surat';
   if (kode.endsWith('_phk')) return 'keputusan';
   return 'surat';
 }
@@ -65,10 +66,19 @@ function judulSebelum(kode: string): string | undefined {
   if (kode === 'pemberitahuan_phk') return 'pembuka';
   if (kode === 'keputusan_phk') return 'otoritas';
   if (kode === 'permohonan_cuti' || kode === 'persetujuan_cuti') return 'tujuan';
+  if (kode === 'penetapan_upah' || kode === 'penyesuaian_upah') return 'nomor';
   return undefined;
 }
 
 export function layoutBagian(kode: string, bagian: DokumenBagian): LayoutBagian {
+  if (kode === 'penetapan_upah' || kode === 'penyesuaian_upah') {
+    if (bagian.id === 'kop' || bagian.tipe === 'header') return 'letterhead';
+    if (bagian.tipe === 'signature' || bagian.id === 'tanda_tangan') return 'signature';
+    if (['pembuka', 'otoritas', 'identitas', 'rincian', 'rincian_lama', 'rincian_baru', 'alasan'].includes(bagian.id)) {
+      return 'identity';
+    }
+    return 'body';
+  }
   if (kode === 'pkwt' || kode === 'pkwtt') {
     if (bagian.id === 'identitas') return 'opening';
     if (bagian.tipe === 'signature') return 'signature';

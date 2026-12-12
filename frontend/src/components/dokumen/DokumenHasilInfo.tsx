@@ -23,6 +23,13 @@ const LABEL_NILAI: Record<string, string> = {
   durasi_hak_cuti: 'Durasi rujukan KB',
   sisa_cuti_sesudah: 'Sisa cuti setelah pengajuan',
   upah_bulanan_total: 'Upah bulanan total',
+  total_upah: 'Total upah',
+  total_lama: 'Total upah lama',
+  total_baru: 'Total upah baru',
+  selisih_upah: 'Selisih upah',
+  persentase_upah: 'Persentase perubahan',
+  perubahan_arah: 'Arah perubahan',
+  upah_minimum: 'UMP/UMK yang diisi',
   hari: 'Hari',
 };
 
@@ -34,7 +41,9 @@ function formatNilai(kunci: string, nilai: unknown): string {
   if (nilai === null || nilai === undefined) return '-';
   if (typeof nilai === 'boolean') return nilai ? 'Ya' : 'Tidak';
   if (typeof nilai === 'number') {
-    if (kunci.startsWith('nominal') || kunci.includes('upah')) {
+    if (kunci.includes('persentase')) return `${formatAngka(nilai)}%`;
+    if (kunci === 'total_upah' || kunci === 'total_lama' || kunci === 'total_baru'
+      || kunci.startsWith('nominal') || kunci.includes('upah')) {
       return formatRupiah(nilai);
     }
     if (kunci.includes('bulan')) return `${formatAngka(nilai)} bulan`;

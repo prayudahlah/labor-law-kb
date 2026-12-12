@@ -1,6 +1,7 @@
 package ac.id.uns.kbr.kb;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -444,6 +445,8 @@ public class DokumenService {
                 case "multiply" -> kali(nilai, value.inputs());
                 case "sum" -> jumlah(nilai, value.inputs());
                 case "subtract" -> kurang(nilai, value.inputs(), value.saatNegatif());
+                case "percentage_change" -> persentasePerubahan(nilai, value.inputs());
+                case "change_direction" -> arahPerubahan(nilai, value.inputs());
                 case "weekday_id" -> hari(nilai.get(value.input()));
                 case "ontology_label" -> referensi.label(
                         nilai.get(value.input()) == null
@@ -634,6 +637,35 @@ public class DokumenService {
             hasil = hasil.add(angka);
         }
         return hasil;
+    }
+
+    private static BigDecimal persentasePerubahan(
+            Map<String, Object> nilai, List<String> inputs) {
+        if (inputs.size() < 2) {
+            return null;
+        }
+        BigDecimal baru = Kondisi.angka(nilai.get(inputs.get(0)));
+        BigDecimal lama = Kondisi.angka(nilai.get(inputs.get(1)));
+        if (baru == null || lama == null || lama.signum() == 0) {
+            return null;
+        }
+        return baru.subtract(lama)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(lama, 2, RoundingMode.HALF_UP);
+    }
+
+    private static String arahPerubahan(
+            Map<String, Object> nilai, List<String> inputs) {
+        if (inputs.size() < 2) {
+            return null;
+        }
+        BigDecimal baru = Kondisi.angka(nilai.get(inputs.get(0)));
+        BigDecimal lama = Kondisi.angka(nilai.get(inputs.get(1)));
+        if (baru == null || lama == null) {
+            return null;
+        }
+        int banding = baru.compareTo(lama);
+        return banding > 0 ? "kenaikan" : banding < 0 ? "penurunan" : "tidak ada perubahan";
     }
 
     private static BigDecimal kurang(

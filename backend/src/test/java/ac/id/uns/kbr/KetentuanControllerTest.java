@@ -66,8 +66,9 @@ class KetentuanControllerTest {
     void dokumenPreset() throws Exception {
         mockMvc.perform(get("/ketentuan/dokumen"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(10)))
-                .andExpect(jsonPath("$[*].id", hasItem("DokumenPKWT")));
+                .andExpect(jsonPath("$", hasSize(11)))
+                .andExpect(jsonPath("$[*].id", hasItem("DokumenPKWT")))
+                .andExpect(jsonPath("$[*].id", hasItem("DokumenUpah")));
     }
 
     @Test

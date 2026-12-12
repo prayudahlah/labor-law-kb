@@ -108,7 +108,7 @@ class DokumenControllerTest {
     void daftarTemplate() throws Exception {
         mockMvc.perform(get("/dokumen/templates"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(7))
+                .andExpect(jsonPath("$.length()").value(9))
                 .andExpect(jsonPath("$[0].kode").isString())
                 .andExpect(jsonPath("$[0].preset").isString());
     }
@@ -132,6 +132,108 @@ class DokumenControllerTest {
                         hasItem(java.util.Map.of())))
                 .andExpect(jsonPath("$.fields[?(@.nama=='jenis_cuti')].labelPilihan.tahunan",
                         hasItem("Cuti tahunan")));
+    }
+
+    @Test
+    void penetapanUpahMenghitungTotal() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penetapanJson()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.judul").value("Surat Penetapan Upah"))
+                .andExpect(jsonPath("$.nilai.total_upah").value(5500000.0))
+                .andExpect(jsonPath("$.template", containsString("Nomor: 005/UPAH/2026")))
+                .andExpect(jsonPath("$.template", containsString("hanya untuk upah bulanan")))
+                .andExpect(jsonPath("$.template", containsString("Rp 5.500.000")))
+                .andExpect(jsonPath("$.template", not(containsString("{"))))
+                .andExpect(jsonPath("$.referensi[*].iri", hasItem("ktn:UpahPokokMinimal75Tetap")))
+                .andExpect(jsonPath("$.bagian[?(@.id=='rincian')].terkunci", hasItem(true)));
+    }
+
+    @Test
+    void penyesuaianUpahMenaikkanDanMenurunkan() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penyesuaianJson(5000000, 5500000)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nilai.total_lama").value(5500000.0))
+                .andExpect(jsonPath("$.nilai.total_baru").value(6000000.0))
+                .andExpect(jsonPath("$.nilai.selisih_upah").value(500000.0))
+                .andExpect(jsonPath("$.nilai.perubahan_arah").value("kenaikan"))
+                .andExpect(jsonPath("$.nilai.persentase_upah").value(9.09))
+                .andExpect(jsonPath("$.template", containsString("Nomor: 006/UPAH/2026")))
+                .andExpect(jsonPath("$.template", containsString("hanya untuk upah bulanan")))
+                .andExpect(jsonPath("$.template", containsString("Rp 500.000")));
+
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penyesuaianJson(5500000, 5000000)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nilai.selisih_upah").value(-500000.0))
+                .andExpect(jsonPath("$.nilai.perubahan_arah").value("penurunan"))
+                .andExpect(jsonPath("$.nilai.persentase_upah").value(-8.33));
+    }
+
+    @Test
+    void penyesuaianTanpaPerubahanTidakMembagiNol() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penyesuaianJson(5000000, 5000000)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nilai.selisih_upah").value(0.0))
+                .andExpect(jsonPath("$.nilai.perubahan_arah").value("tidak ada perubahan"))
+                .andExpect(jsonPath("$.nilai.persentase_upah").value(0.0));
+    }
+
+    @Test
+    void penyesuaianDariTotalNolTidakMembagiNol() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penyesuaianNolJson()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nilai.total_lama").value(0.0))
+                .andExpect(jsonPath("$.nilai.total_baru").value(5500000.0))
+                .andExpect(jsonPath("$.nilai.persentase_upah").doesNotExist());
+    }
+
+    @Test
+    void upahMengingatkanTanggalBerlakuSebelumSurat() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penetapanJson().replace("\"tanggal_berlaku\":\"2027-01-01\"",
+                                "\"tanggal_berlaku\":\"2026-11-01\"")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.peringatan[*]", hasItem(containsString("mendahului tanggal surat"))));
+    }
+
+    @Test
+    void upahMemperingatkanPokokNolDenganTunjanganTetap() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penetapanJson().replace("\"gaji_pokok\":5000000", "\"gaji_pokok\":0")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nilai.total_upah").value(500000.0))
+                .andExpect(jsonPath("$.peringatan[*]", hasItem(containsString("75%"))));
+    }
+
+    @Test
+    void upahMenolakKomponenNegatif() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penetapanJson().replace("\"gaji_pokok\":5000000", "\"gaji_pokok\":-5000000")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail[0].loc", hasItem("gaji_pokok")));
+    }
+
+    @Test
+    void upahMemberiPeringatanKomposisiDanMinimum() throws Exception {
+        mockMvc.perform(post("/dokumen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(penetapanJson().replace("\"gaji_pokok\":5000000", "\"gaji_pokok\":1000000")
+                                .replace("\"tunjangan_tetap\":500000", "\"tunjangan_tetap\":1000000")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.peringatan[*]", hasItem(containsString("75%"))))
+                .andExpect(jsonPath("$.peringatan[*]", hasItem(containsString("UMP/UMK"))));
     }
 
     @Test
@@ -298,7 +400,8 @@ class DokumenControllerTest {
         String[] kode = {
             "peraturan_perusahaan", "pkwt", "pkwtt",
             "permohonan_cuti", "persetujuan_cuti",
-            "pemberitahuan_phk", "keputusan_phk"
+            "pemberitahuan_phk", "keputusan_phk",
+            "penetapan_upah", "penyesuaian_upah"
         };
         for (String item : kode) {
             mockMvc.perform(post("/dokumen")
@@ -350,8 +453,56 @@ class DokumenControllerTest {
             case "persetujuan_cuti" -> persetujuanJson();
             case "pemberitahuan_phk" -> pemberitahuanJson();
             case "keputusan_phk" -> phkJson("120", "EfisiensiRugi", "PKWTT");
+            case "penetapan_upah" -> penetapanJson();
+            case "penyesuaian_upah" -> penyesuaianJson(5000000, 5500000);
             default -> throw new IllegalArgumentException(kode);
         };
+    }
+
+    private static String penetapanJson() {
+        return """
+                {"dokumen":"penetapan_upah","fakta":{
+                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                  "kontak_perusahaan":"0271-123456","nomor_surat":"005/UPAH/2026",
+                  "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                  "nama_pekerja":"Ani","nik_pekerja":"123","jabatan_pekerja":"Staf",
+                  "status_pekerja":"PKWTT","tanggal_mulai_kerja":"2025-01-06",
+                  "gaji_pokok":5000000,"tunjangan_tetap":500000,"tunjangan_tidak_tetap":0,
+                  "upah_minimum":2000000,"tanggal_berlaku":"2027-01-01",
+                  "tempat":"Surakarta","tanggal_surat":"2026-12-01"}}
+                """;
+    }
+
+    private static String penyesuaianJson(int lama, int baru) {
+        return """
+                {"dokumen":"penyesuaian_upah","fakta":{
+                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                  "kontak_perusahaan":"0271-123456","nomor_surat":"006/UPAH/2026",
+                  "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                  "nama_pekerja":"Ani","nik_pekerja":"123","jabatan_pekerja":"Staf",
+                  "tanggal_mulai_kerja":"2025-01-06","dasar_penyesuaian":"Peninjauan berkala",
+                  "keterangan_penyesuaian":"Evaluasi tahunan",
+                  "gaji_pokok_lama":%d,"tunjangan_tetap_lama":500000,"tunjangan_tidak_tetap_lama":0,
+                  "gaji_pokok":%d,"tunjangan_tetap":500000,"tunjangan_tidak_tetap":0,
+                  "upah_minimum":2000000,"tanggal_berlaku":"2027-01-01",
+                  "tempat":"Surakarta","tanggal_surat":"2026-12-01"}}
+                """.formatted(lama, baru);
+    }
+
+    private static String penyesuaianNolJson() {
+        return """
+                {"dokumen":"penyesuaian_upah","fakta":{
+                  "nama_perusahaan":"PT Contoh","alamat_perusahaan":"Jl. Contoh",
+                  "kontak_perusahaan":"0271-123456","nomor_surat":"006/UPAH/2026",
+                  "nama_penandatangan":"Budi","jabatan_penandatangan":"Direktur",
+                  "nama_pekerja":"Ani","nik_pekerja":"123","jabatan_pekerja":"Staf",
+                  "tanggal_mulai_kerja":"2025-01-06","dasar_penyesuaian":"Peninjauan berkala",
+                  "keterangan_penyesuaian":"Evaluasi tahunan",
+                  "gaji_pokok_lama":0,"tunjangan_tetap_lama":0,"tunjangan_tidak_tetap_lama":0,
+                  "gaji_pokok":5000000,"tunjangan_tetap":500000,"tunjangan_tidak_tetap":0,
+                  "upah_minimum":2000000,"tanggal_berlaku":"2027-01-01",
+                  "tempat":"Surakarta","tanggal_surat":"2026-12-01"}}
+                """;
     }
 
     private static String phkJson(String masaKerja, String alasan, String kontrak) {

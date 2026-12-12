@@ -521,9 +521,15 @@ export default function DokumenEditor({
                     ? 'Diajukan oleh pekerja untuk meminta cuti.'
                     : variant.kode.includes('persetujuan')
                       ? 'Diterbitkan perusahaan untuk menyetujui cuti.'
-                      : variant.kode.includes('pemberitahuan')
-                        ? 'Pemberitahuan rencana PHK kepada pekerja.'
-                        : 'Keputusan PHK beserta hak dan prosesnya.'}
+                      : variant.kode.includes('penetapan_upah')
+                      ? 'Menetapkan komponen upah bulanan pekerja.'
+                      : variant.kode.includes('penyesuaian_upah')
+                        ? 'Memberitahukan perubahan komponen upah pekerja.'
+                        : variant.kode.includes('pemberitahuan')
+                          ? 'Pemberitahuan rencana PHK kepada pekerja.'
+                          : variant.kode.includes('keputusan_phk')
+                            ? 'Keputusan PHK beserta hak dan prosesnya.'
+                            : 'Pilih varian dokumen ini.'}
                 </span>
                 <span className="mt-2 inline-block text-[10.5px] font-medium text-navy">
                   Pilih varian →

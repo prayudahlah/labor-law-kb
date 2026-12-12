@@ -40,8 +40,8 @@ public class TemplateRegistry {
 
     private static final Set<String> OPERASI = Set.of(
             "case_references", "case_result", "case_result_by_branch", "enum_label",
-            "leave_unit", "multiply", "ontology_label", "subtract", "sum",
-            "weekday_id", "years_months_display");
+            "leave_unit", "multiply", "ontology_label", "percentage_change",
+            "change_direction", "subtract", "sum", "weekday_id", "years_months_display");
 
     private static final Set<String> KUNCI_KONDISI = Set.of(
             "field", "equals", "in", "gt", "inferred_right", "all_values_present");
@@ -60,7 +60,9 @@ public class TemplateRegistry {
             "insufficient_balance_blocks_approved_draft",
             "nonnegative_wage_components", "contract_date_and_time_order",
             "review_minimum_wage_and_work_schedule", "pkwt_end_after_start",
-            "review_contract_term_and_actual_extensions", "review_probation_limit_from_kb");
+            "review_contract_term_and_actual_extensions", "review_probation_limit_from_kb",
+            "positive_wage_total", "wage_composition_review", "minimum_wage_review",
+            "effective_date_order_review");
 
     private final Map<String, DokumenTemplate> templates = new LinkedHashMap<>();
 

@@ -79,6 +79,38 @@ export function contohUntuk(kode: string): Record<string, unknown> {
         masa_percobaan_bulan: 3,
         usia_pensiun: 58,
       };
+    case 'penetapan_upah':
+      return {
+        ...perusahaan,
+        ...pekerja,
+        ...surat,
+        nomor_surat: '005/UPAH/2026',
+        status_pekerja: 'PKWTT',
+        tanggal_mulai_kerja: '2025-01-06',
+        gaji_pokok: 5000000,
+        tunjangan_tetap: 500000,
+        tunjangan_tidak_tetap: 0,
+        upah_minimum: 2000000,
+        tanggal_berlaku: '2027-01-01',
+      };
+    case 'penyesuaian_upah':
+      return {
+        ...perusahaan,
+        ...pekerja,
+        ...surat,
+        nomor_surat: '006/UPAH/2026',
+        tanggal_mulai_kerja: '2025-01-06',
+        dasar_penyesuaian: 'Peninjauan berkala',
+        keterangan_penyesuaian: 'Penyesuaian upah tahunan berdasarkan evaluasi kinerja.',
+        gaji_pokok_lama: 5000000,
+        tunjangan_tetap_lama: 500000,
+        tunjangan_tidak_tetap_lama: 0,
+        gaji_pokok: 5500000,
+        tunjangan_tetap: 500000,
+        tunjangan_tidak_tetap: 0,
+        upah_minimum: 2000000,
+        tanggal_berlaku: '2027-01-01',
+      };
     case 'permohonan_cuti':
       return {
         ...perusahaan,
