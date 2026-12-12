@@ -1,11 +1,14 @@
 .venv/
 docs/pdf/
 ontology/.cache/
+data/extraction/work/
 __pycache__/
 *.pyc
 *.pyo
 node_modules/
+target/
 .env
 .env.*
+!.env.example
 .DS_Store
 .notes

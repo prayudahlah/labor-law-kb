@@ -1,0 +1,354 @@
+schema_version: 1
+kode: penyesuaian_upah
+preset: DokumenUpah
+judul: Surat Pemberitahuan Penyesuaian Upah
+status: draft_pending_expert_review
+fields:
+- nama: nama_perusahaan
+  label: Nama perusahaan
+  type: text
+  source: user
+  required: true
+  placeholder: PT Contoh Sejahtera
+- nama: alamat_perusahaan
+  label: Alamat perusahaan
+  type: textarea
+  source: user
+  required: true
+  placeholder: Jalan, nomor, kota
+- nama: kontak_perusahaan
+  label: Kontak perusahaan
+  type: text
+  source: user
+  required: false
+  placeholder: Nomor telepon atau email
+- nama: nomor_surat
+  label: Nomor surat
+  type: text
+  source: user
+  required: true
+  placeholder: 006/UPAH/2026
+- nama: nama_penandatangan
+  label: Nama penandatangan
+  type: text
+  source: user
+  required: true
+  placeholder: Nama lengkap penandatangan
+- nama: jabatan_penandatangan
+  label: Jabatan penandatangan
+  type: text
+  source: user
+  required: true
+  placeholder: Direktur / Manajer SDM
+- nama: nama_pekerja
+  label: Nama lengkap pekerja
+  type: text
+  source: user
+  required: true
+  placeholder: Nama lengkap pekerja
+- nama: nik_pekerja
+  label: NIK pekerja
+  type: text
+  source: user
+  required: true
+  placeholder: 16 digit NIK
+  help_text: Nomor induk kependudukan, bukan nomor kartu BPJS.
+- nama: jabatan_pekerja
+  label: Jabatan pekerja
+  type: text
+  source: user
+  required: true
+  placeholder: Staf Administrasi
+- nama: tanggal_mulai_kerja
+  label: Tanggal mulai bekerja
+  type: date
+  source: user
+  required: true
+- nama: dasar_penyesuaian
+  label: Dasar penyesuaian
+  type: select
+  source: user
+  required: true
+  help_text: Pilih alasan penyesuaian yang paling sesuai dengan kondisi sebenarnya.
+  options:
+  - Peninjauan berkala
+  - Kenaikan upah minimum
+  - Promosi/jabatan
+  - Kesepakatan
+  - Lainnya
+  option_labels:
+    Peninjauan berkala: Peninjauan berkala
+    Kenaikan upah minimum: Kenaikan upah minimum
+    Promosi/jabatan: Promosi atau perubahan jabatan
+    Kesepakatan: Kesepakatan para pihak
+    Lainnya: Lainnya
+- nama: keterangan_penyesuaian
+  label: Keterangan penyesuaian
+  type: textarea
+  source: user
+  required: false
+  placeholder: Penjelasan singkat mengenai dasar penyesuaian.
+- nama: gaji_pokok_lama
+  label: Gaji pokok lama
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Isi 0 bila komponen lama tidak ada.
+- nama: tunjangan_tetap_lama
+  label: Tunjangan tetap lama
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Isi 0 bila komponen lama tidak ada.
+- nama: tunjangan_tidak_tetap_lama
+  label: Tunjangan tidak tetap lama
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Isi 0 bila komponen lama tidak ada.
+- nama: gaji_pokok
+  label: Gaji pokok baru
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+- nama: tunjangan_tetap
+  label: Tunjangan tetap baru
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Isi 0 bila tidak ada.
+- nama: tunjangan_tidak_tetap
+  label: Tunjangan tidak tetap baru
+  type: decimal
+  source: user
+  required: true
+  minimum: 0
+  format: idr
+  help_text: Isi 0 bila tidak ada.
+- nama: upah_minimum
+  label: UMP/UMK setempat (opsional)
+  type: decimal
+  source: user
+  required: false
+  minimum: 0
+  format: idr
+  help_text: Isi bila ingin melihat catatan kesesuaian upah minimum. Data ini tidak diverifikasi sistem.
+- nama: tanggal_berlaku
+  label: Tanggal mulai berlaku
+  type: date
+  source: user
+  required: true
+- nama: tempat
+  label: Kota atau kabupaten
+  type: text
+  source: user
+  required: true
+  placeholder: Surakarta
+- nama: tanggal_surat
+  label: Tanggal surat
+  type: date
+  source: user
+  required: true
+values:
+- nama: total_lama
+  source: derived
+  operation: sum
+  inputs:
+  - gaji_pokok_lama
+  - tunjangan_tetap_lama
+  - tunjangan_tidak_tetap_lama
+  format: idr
+- nama: total_baru
+  source: derived
+  operation: sum
+  inputs:
+  - gaji_pokok
+  - tunjangan_tetap
+  - tunjangan_tidak_tetap
+  format: idr
+- nama: selisih_upah
+  source: derived
+  operation: subtract
+  inputs:
+  - total_baru
+  - total_lama
+  format: idr
+- nama: persentase_upah
+  source: derived
+  operation: percentage_change
+  inputs:
+  - total_baru
+  - total_lama
+- nama: perubahan_arah
+  source: derived
+  operation: change_direction
+  inputs:
+  - total_baru
+  - total_lama
+validation:
+- positive_wage_total
+- wage_composition_review
+- minimum_wage_review
+- effective_date_order_review
+sections:
+- id: kop
+  title: Kop surat
+  type: header
+  template: |-
+    {nama_perusahaan}
+    {alamat_perusahaan}
+    {kontak_perusahaan}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: nomor
+  title: Nomor surat
+  type: paragraph
+  template: |-
+    Nomor: {nomor_surat}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: lingkup
+  title: Lingkup
+  type: paragraph
+  template: |-
+    Dokumen ini hanya untuk upah bulanan. Skema upah harian, borongan, dan satuan hasil tidak termasuk dalam dokumen ini.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: pembuka
+  title: Pembuka
+  type: paragraph
+  template: |-
+    Yang bertanda tangan di bawah ini:
+    Nama: {nama_penandatangan}
+    Jabatan: {jabatan_penandatangan}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: otoritas
+  title: Pejabat yang berwenang
+  type: paragraph
+  template: |-
+    Dalam hal ini bertindak untuk dan atas nama {nama_perusahaan}, dengan ini memberitahukan penyesuaian upah bagi pekerja berikut:
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: identitas
+  title: Identitas pekerja
+  type: paragraph
+  template: |-
+    Nama: {nama_pekerja}
+    NIK: {nik_pekerja}
+    Jabatan: {jabatan_pekerja}
+    Tanggal mulai bekerja: {tanggal_mulai_kerja}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: alasan
+  title: Dasar penyesuaian
+  type: paragraph
+  template: |-
+    Dasar penyesuaian: {dasar_penyesuaian}
+    Keterangan: {keterangan_penyesuaian}
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: rincian_lama
+  title: Upah lama
+  type: paragraph
+  template: |-
+    Upah lama
+    Gaji pokok: {gaji_pokok_lama}
+    Tunjangan tetap: {tunjangan_tetap_lama}
+    Tunjangan tidak tetap: {tunjangan_tidak_tetap_lama}
+    Total upah lama: {total_lama}
+  references:
+  - ktn:UpahPokokMinimal75Tetap
+  - ktn:UpahPokokMinimal75TidakTetap
+  source_citations:
+  - PP 36/2021 Pasal 7 ayat (2)–(3)
+  review_status: pending_expert
+  review_note: Pemeriksaan 75% adalah peringatan, bukan pernyataan kepatuhan penuh.
+- id: rincian_baru
+  title: Upah baru
+  type: paragraph
+  template: |-
+    Upah baru
+    Gaji pokok: {gaji_pokok}
+    Tunjangan tetap: {tunjangan_tetap}
+    Tunjangan tidak tetap: {tunjangan_tidak_tetap}
+    Total upah baru: {total_baru}
+  references:
+  - ktn:UpahPokokMinimal75Tetap
+  - ktn:UpahPokokMinimal75TidakTetap
+  source_citations:
+  - PP 36/2021 Pasal 7 ayat (2)–(3)
+  review_status: pending_expert
+  review_note: Pemeriksaan 75% adalah peringatan, bukan pernyataan kepatuhan penuh.
+- id: perubahan
+  title: Perubahan upah
+  type: paragraph
+  template: |-
+    Perubahan upah: {perubahan_arah}. Selisih: {selisih_upah}.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: persentase
+  title: Persentase perubahan
+  type: paragraph
+  template: |-
+    Persentase perubahan dari total upah lama: {persentase_upah}%.
+  references: []
+  source_citations: []
+  review_status: administrative
+  condition:
+    field: total_lama
+    gt: 0
+- id: berlaku
+  title: Masa berlaku
+  type: paragraph
+  template: |-
+    Penyesuaian upah tersebut berlaku mulai tanggal {tanggal_berlaku}.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: penutup
+  title: Penutup
+  type: paragraph
+  template: |-
+    Demikian surat pemberitahuan penyesuaian upah ini disampaikan untuk diketahui dan dilaksanakan sebagaimana mestinya.
+  references: []
+  source_citations: []
+  review_status: administrative
+- id: tanda_tangan
+  title: Tanda tangan
+  type: signature
+  template: |-
+    {tempat}, {tanggal_surat}
+    Hormat kami,
+    {nama_perusahaan}
+
+    {nama_penandatangan}
+    {jabatan_penandatangan}
+  references: []
+  source_citations: []
+  review_status: administrative
+review_notes:
+- Template ini diadaptasi dari rancangan awal Surat Pemberitahuan Penyesuaian Upah pada branch feat/revisi.
+- Perubahan negatif ditampilkan dengan tanda minus dan tidak menunjukkan bahwa penurunan upah otomatis sah.
+- Pemeriksaan 75% dan UMP/UMK bersifat peringatan, bukan sertifikasi kepatuhan hukum.
+- Upah pokok 0 dengan tunjangan tetap positif tetap memicu peringatan komposisi. Dasar hukum struktur upah semacam ini perlu ditinjau ahli.
+- Skema upah harian, borongan, dan satuan hasil belum didukung.
+- Validasi ahli hukum masih diperlukan.
