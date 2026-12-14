@@ -3,6 +3,8 @@ name: azure-images
 on:
   push:
     branches: [deploy/azure-container-apps]
+    paths-ignore:
+      - deploy/azure/**
   workflow_dispatch:
 
 permissions:
